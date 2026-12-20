@@ -7,10 +7,14 @@
     "addUserNoProText": "非 PRO 授权最多只能创建两个账号",
     "alertText": "账号之间的数据不互通。",
     "appName": "账号管理",
+    "copySuccess": "复制成功",
+    "copyUser": "复制账号",
+    "copyUserTip": "将复制该账号的全部页面信息（导航按钮、图标、页面布局、背景图片），请设置新的账号、角色和密码，以免与被复制账号互相干扰。",
     "currentUseUsername": "当前账号",
     "deletePromptContent": "你确定删除{name}({username})？",
     "formRules": {
       "passwordLimit": "6-20个字符",
+      "passwordRequired": "请输入密码且6-20个字符",
       "roleRequired": "请选择角色",
       "usernameRequired": "请输入账号且大于5个字符"
     },

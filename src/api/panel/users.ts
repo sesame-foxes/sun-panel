@@ -38,3 +38,18 @@ export function setPublicVisitUser<T>(userId: number | null) {
     data: { userId },
   })
 }
+
+// 复制账号（含全部页面数据：导航卡片、分组、页面布局、背景图片）
+export function copy<T>(param: {
+  sourceUserId: number
+  username: string
+  password: string
+  name?: string
+  role?: number
+  headImage?: string
+}) {
+  return post<T>({
+    url: '/panel/users/copy',
+    data: param,
+  })
+}

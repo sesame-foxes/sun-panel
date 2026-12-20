@@ -14,6 +14,7 @@ func InitUsersRouter(router *gin.RouterGroup) {
 	{
 		rAdmin.POST("panel/users/create", userApi.Create)
 		rAdmin.POST("panel/users/update", userApi.Update)
+		rAdmin.POST("panel/users/copy", userApi.Copy)
 		rAdmin.POST("panel/users/getList", userApi.GetList)
 		rAdmin.POST("panel/users/deletes", userApi.Deletes)
 		rAdmin.POST("panel/users/getPublicVisitUser", userApi.GetPublicVisitUser)

@@ -116,15 +116,24 @@ async function runProbe(): Promise<void> {
   }
 }
 
-// 启动探测（页面加载完成后调用）。未开启自动选择或高级探测时不启动。
-export function startNetworkProbe(): void {
+// 配置就绪检查：自动选择 + 高级探测 + 探测地址 均已配置
+function isProbeConfigReady(): boolean {
   const panelState = usePanelState()
-  if (!panelState.panelConfig.netModeChangeAuto)
+  return !!panelState.panelConfig.netModeChangeAuto
+    && !!panelState.panelConfig.netAdvancedProbe
+    && !!panelState.panelConfig.netProbeUrl
+}
+
+// 启动探测（页面加载完成后调用）。
+// 配置可能尚未从云端加载完成（首次登录时尤为明显），故就绪前轮询等待，而非读一次即放弃。
+export function startNetworkProbe(retryCount = 0): void {
+  // 配置未就绪：轮询等待云端配置加载（最多约 5 秒），避免首次登录时静默跳过探测
+  if (!isProbeConfigReady()) {
+    if (retryCount >= 25)
+      return
+    setTimeout(() => startNetworkProbe(retryCount + 1), 200)
     return
-  if (!panelState.panelConfig.netAdvancedProbe)
-    return
-  if (!panelState.panelConfig.netProbeUrl)
-    return
+  }
 
   // 已有有效缓存则直接复用，并确保持有定时器
   if (isCacheValid()) {

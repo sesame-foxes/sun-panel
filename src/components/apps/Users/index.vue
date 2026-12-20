@@ -4,6 +4,7 @@ import { h, onMounted, reactive, ref } from 'vue'
 import { NAlert, NButton, NCard, NDataTable, NDropdown, NTag, useDialog, useMessage } from 'naive-ui'
 import type { DataTableColumns, PaginationProps } from 'naive-ui'
 import EditUser from './EditUser/index.vue'
+import CopyUser from './CopyUser/index.vue'
 import { getPublicVisitUser, setPublicVisitUser, deletes as usersDeletes, getList as usersGetList } from '@/api/panel/users'
 import { SvgIcon } from '@/components/common'
 import { useAuthStore } from '@/store'
@@ -15,6 +16,8 @@ const authStore = useAuthStore()
 
 const tableIsLoading = ref<boolean>(false)
 const editUserDialogShow = ref<boolean>(false)
+const copyUserDialogShow = ref<boolean>(false)
+const copySourceUser = ref<User.Info>()
 const keyWord = ref<string>()
 const editUserUserInfo = ref<User.Info>()
 const dialog = useDialog()
@@ -22,8 +25,10 @@ const publicVisitUserId = ref<number | null>(null)
 
 const createColumns = ({
   update,
+  copy,
 }: {
   update: (row: User.Info) => void
+  copy: (row: User.Info) => void
 }): DataTableColumns<User.Info> => {
   return [
     {
@@ -105,6 +110,9 @@ const createColumns = ({
               case 'update':
                 update(row)
                 break
+              case 'copy':
+                copy(row)
+                break
               case 'publicMode':
                 // 取消
                 if (publicVisitUserId.value && publicVisitUserId.value === row.id) {
@@ -147,6 +155,10 @@ const createColumns = ({
               key: 'update',
             },
             {
+              label: t('adminSettingUsers.copyUser'),
+              key: 'copy',
+            },
+            {
               label: t('adminSettingUsers.setOrUnsetPublicMode'),
               key: 'publicMode',
             },
@@ -168,7 +180,18 @@ const columns = createColumns({
     editUserUserInfo.value = row
     editUserDialogShow.value = true
   },
+  copy(row: User.Info) {
+    copySourceUser.value = row
+    copyUserDialogShow.value = true
+  },
 })
+
+// 复制完成
+function handleCopyDone() {
+  copyUserDialogShow.value = false
+  copySourceUser.value = undefined
+  getList(null)
+}
 const pagination = reactive({
   page: 1,
   showSizePicker: true,
@@ -270,5 +293,11 @@ onMounted(() => {
       />
     </NCard>
     <EditUser v-model:visible="editUserDialogShow" :user-info="editUserUserInfo" @done="handelDone" />
+    <CopyUser
+      v-model:visible="copyUserDialogShow"
+      :source-user-id="copySourceUser?.id"
+      :source-user-name="copySourceUser?.name || copySourceUser?.username"
+      @done="handleCopyDone"
+    />
   </div>
 </template>

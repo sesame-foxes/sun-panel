@@ -7,10 +7,14 @@
     "addUserNoProText": "Non-PRO authorization can only create up to two accounts.",
     "alertText": "Data between accounts are not interoperable.",
     "appName": "Account management",
+    "copySuccess": "Copied successfully",
+    "copyUser": "Copy account",
+    "copyUserTip": "All page information of this account will be copied (navigation buttons, icons, page layout, background image). Please set a new username, role and password to avoid interference with the original account.",
     "currentUseUsername": "Current username",
     "deletePromptContent": "Are you sure you want to delete {name} ({username})?",
     "formRules": {
       "passwordLimit": "6-20 characters",
+      "passwordRequired": "Enter password with 6-20 characters",
       "roleRequired": "Please select a role",
       "usernameRequired": "Enter username with at least 5 characters"
     },
