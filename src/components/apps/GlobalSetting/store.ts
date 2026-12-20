@@ -7,7 +7,8 @@ interface ProIsExpired {
 }
 
 export const useGlobalSitesettingStore = defineStore('globalSitesetting', () => {
-  const proIsExpired = ref(true)
+  // 已解除 PRO 版本限制，默认视为已授权
+  const proIsExpired = ref(false)
   async function getIsExpired() {
     try {
       const { data } = await proIsExpiredApi<ProIsExpired>()

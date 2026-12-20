@@ -8,7 +8,8 @@ interface ProIsExpired {
 }
 
 export const useProAuthorizeStore = defineStore('proAuthorize', () => {
-  const proIsExpired = ref(true)
+  // 已解除 PRO 版本限制，默认视为已授权
+  const proIsExpired = ref(false)
   const hideProBadge = ref(true)
   async function getIsExpired() {
     try {

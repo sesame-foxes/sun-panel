@@ -479,17 +479,7 @@ func (p *ProAuthType) timerFunc() {
 
 // 是否过期
 func (p *ProAuthType) ProIsExpired() bool {
-	global.Logger.Debug("检查是否过期 ProIsExpired")
-
-	if p.ProAuthDataShortTerm == nil {
-		return true
-	}
-	if p.ProAuthDataShortTerm.ProExpiration == nil {
-		return true
-	}
-	global.Logger.Debug("临时授权过期时间", p.ProAuthDataShortTerm.ProExpiration)
-	global.Logger.Debug("最终过期时间", p.ProAuthDataShortTerm.ProExpiration)
-	return p.ProAuthDataShortTerm.ProExpiration.Before(time.Now())
+	return false
 }
 
 func (p *ProAuthType) GetHideProBadgeStatus() bool {

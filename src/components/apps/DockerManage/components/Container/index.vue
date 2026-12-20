@@ -7,7 +7,7 @@ import { useDockerStore } from '../../store/docker'
 import { RowAction, RowName } from './table'
 import { DockerContainerInfoState } from '@/enums/docker'
 import { t } from '@/locales'
-import { ProTag, SvgIcon } from '@/components/common'
+import { SvgIcon } from '@/components/common'
 import { useDomainLinks } from '@/hooks/useDomainLinks'
 import { PanelCardType, PanelItemIconTypeEnum, PanelItemOpenMethodEnum } from '@/enums'
 import { useTriggerUpdateItemData } from '@/hooks/useTriggerUpdateItemData'
@@ -182,14 +182,6 @@ const createColumns = ({
       title() {
         return [
           h('span', t('apps.dockerManage.action')),
-          h('span', {
-            style: 'max-width:80px',
-          }, h(
-            ProTag,
-            {
-              style: 'margin-left:8px',
-            },
-          )),
         ]
       },
       key: 'action',

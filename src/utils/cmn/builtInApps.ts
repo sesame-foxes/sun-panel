@@ -9,8 +9,6 @@ import ImportExportSvg from '@/assets/svg-icons/icon-park-outline-import-and-exp
 import OpenAPISvg from '@/assets/svg-icons/tabler-api.svg'
 import AboutSvg from '@/assets/svg-icons/lucide-info.svg'
 
-import ProAuthSvg from '@/assets/svg-icons/tabler-award.svg'
-
 // [未知原因]，需要深究（猜测无法监听）-此处需要单独设置一下语言否则不生效 // 临时解决
 const appStore = useAppStore()
 setLocale(appStore.language)
@@ -82,14 +80,6 @@ export const systemApps: SystemApp[] = [
     iconSrc: OpenAPISvg,
 
   },
-  {
-    name: t('proAuth.appName'),
-    componentName: 'ProAuth',
-    icon: 'tabler:award',
-    roles: [1],
-    iconSrc: ProAuthSvg,
-  },
-
   {
     name: t('apps.about.appName'),
     componentName: 'About',
