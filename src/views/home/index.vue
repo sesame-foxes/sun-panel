@@ -16,6 +16,7 @@ import { useAccountManagerStore, useAppStore, useAuthStore, usePanelState } from
 import { PanelCardType, PanelPanelConfigStyleEnum, PanelStateNetworkModeEnum } from '@/enums'
 import { VisitMode } from '@/enums/auth'
 import { t } from '@/locales'
+import { startNetworkProbe } from '@/utils/networkProbe'
 
 interface ItemGroup extends Panel.ItemGroupCardCacheData {
 
@@ -264,6 +265,9 @@ onMounted(async () => {
   // 设置标题
   if (panelState.panelConfig.logoText)
     setTitle(panelState.panelConfig.logoText)
+
+  // 启动网络环境探测（开启自动选择 + 高级探测时，页面加载即探测并启动 TTL 定时器）
+  startNetworkProbe()
 
   // 监听触发更新列表
   triggerUpdateItemDatas.onTriggered(getList)

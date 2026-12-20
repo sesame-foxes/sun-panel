@@ -17,6 +17,7 @@ import { t } from '@/locales'
 import { apiRespErrMsg } from '@/utils/cmn/apiMessage'
 import { FileType, PanelPanelConfigStyleEnum } from '@/enums'
 import { STip } from '@/components/common'
+import { getCacheTTLMinutes, setCacheTTLMinutes } from '@/utils/networkProbe'
 
 const authStore = useAuthStore()
 const panelState = usePanelState()
@@ -106,15 +107,24 @@ function resetPanelConfig() {
   })
 }
 
-// 开启自动识别网络将隐藏手动切换按钮
-function handleNetModeChangeAutoChange(value: boolean) {
-  panelState.panelConfig.netModeChangeButtonShow = !value
+function handleNetModeChangeAutoMaxPingMsChange(value: number) {
+  if (value === null || value < 1) {
+    panelState.panelConfig.netModeChangeAutoMaxPingMs = 1
+  }
 }
 
-function handleNetModeChangeAutoMaxPingMsChange(value: number) {
-  if (value < 100) {
-    panelState.panelConfig.netModeChangeAutoMaxPingMs = 100
-  }
+// 缓存时间（分钟）存储在 localStorage，仅当前设备浏览器有效
+const netCacheTTLMinutes = ref<number>(getCacheTTLMinutes())
+
+function handleNetCacheTTLChange(value: number | null) {
+  const minutes = (value === null || Number.isNaN(value) || value < 0) ? 0 : value
+  netCacheTTLMinutes.value = minutes
+  setCacheTTLMinutes(minutes)
+}
+
+// 高级探测开启但探测地址为空时，提示必填
+function isProbeUrlInvalid(): boolean {
+  return !!panelState.panelConfig.netAdvancedProbe && !panelState.panelConfig.netProbeUrl
 }
 </script>
 
@@ -320,7 +330,7 @@ function handleNetModeChangeAutoMaxPingMsChange(value: number) {
 
       <div class="flex items-center mt-[5px]">
         <span class="mr-[10px]">{{ $t('apps.baseSettings.netModeChangeAuto') }}</span>
-        <NSwitch v-model:value="panelState.panelConfig.netModeChangeAuto" @update:value="handleNetModeChangeAutoChange" />
+        <NSwitch v-model:value="panelState.panelConfig.netModeChangeAuto" />
 
         <span class="ml-2">
           <STip>
@@ -336,16 +346,64 @@ function handleNetModeChangeAutoMaxPingMsChange(value: number) {
         <span class="mr-[10px]">{{ `${$t('apps.baseSettings.netModeChangeAutoMaxPingMs')} (ms)` }}</span>
         <NInputNumber
           v-model:value="panelState.panelConfig.netModeChangeAutoMaxPingMs"
-          :step="100" size="small"
-          :max="2000" :min="100"
-          :style="{ width: '100px' }" placeholder="200"
+          :step="5" size="small"
+          :max="2000" :min="1"
+          :style="{ width: '100px' }" placeholder="50"
           @update:value="handleNetModeChangeAutoMaxPingMsChange"
         />
       </div>
 
+      <!-- 高级探测开关 -->
+      <div v-if="panelState.panelConfig.netModeChangeAuto" class="flex items-center mt-[5px]">
+        <span class="mr-[10px]">{{ $t('apps.baseSettings.netAdvancedProbe') }}</span>
+        <NSwitch v-model:value="panelState.panelConfig.netAdvancedProbe" />
+
+        <span class="ml-2">
+          <STip>
+            <div class="max-w-[500px]">
+              {{ t('apps.baseSettings.netAdvancedProbeTip') }}
+            </div>
+          </STip>
+        </span>
+      </div>
+
+      <!-- 内网探测地址（高级探测开启时显示，必填） -->
+      <div v-if="panelState.panelConfig.netModeChangeAuto && panelState.panelConfig.netAdvancedProbe" class="flex items-center mt-[5px]">
+        <span class="mr-[10px]">{{ $t('apps.baseSettings.netProbeUrl') }}</span>
+        <NInput
+          v-model:value="panelState.panelConfig.netProbeUrl"
+          size="small"
+          :style="{ width: '220px' }"
+          placeholder="http://192.168.x.x:port"
+          :status="isProbeUrlInvalid() ? 'error' : undefined"
+        />
+        <span v-if="isProbeUrlInvalid()" class="ml-2 text-[12px]" style="color: var(--status-danger)">
+          {{ t('apps.baseSettings.netProbeUrlRequired') }}
+        </span>
+      </div>
+
+      <!-- 缓存时间（分钟，存 localStorage） -->
+      <div v-if="panelState.panelConfig.netModeChangeAuto && panelState.panelConfig.netAdvancedProbe" class="flex items-center mt-[5px]">
+        <span class="mr-[10px]">{{ `${$t('apps.baseSettings.netCacheTTL')} (min)` }}</span>
+        <NInputNumber
+          :value="netCacheTTLMinutes"
+          :step="1" size="small"
+          :max="100000" :min="0"
+          :style="{ width: '100px' }" placeholder="10"
+          @update:value="handleNetCacheTTLChange"
+        />
+        <span class="ml-2">
+          <STip>
+            <div class="max-w-[400px]">
+              {{ t('apps.baseSettings.netCacheTTLTip') }}
+            </div>
+          </STip>
+        </span>
+      </div>
+
       <div class="flex items-center mt-[5px]">
         <span class="mr-[10px]">{{ $t('common.show') }}</span>
-        <NSwitch v-model:value="panelState.panelConfig.netModeChangeButtonShow" :disabled="panelState.panelConfig.netModeChangeAuto" size="small" />
+        <NSwitch v-model:value="panelState.panelConfig.netModeChangeButtonShow" size="small" />
       </div>
     </NCard>
 

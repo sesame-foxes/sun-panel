@@ -35,7 +35,9 @@ export function defaultStatePanelConfig(): Panel.panelConfig {
     systemMonitorPublicVisitModeShow: false,
     netModeChangeButtonShow: true,
     netModeChangeAuto: false,
-    netModeChangeAutoMaxPingMs: 200,
+    netModeChangeAutoMaxPingMs: 50,
+    netAdvancedProbe: false,
+    netProbeUrl: '',
   }
 }
 

@@ -89,6 +89,8 @@ declare namespace Panel {
         netModeChangeButtonShow?: boolean
         netModeChangeAuto?: boolean
         netModeChangeAutoMaxPingMs?: number
+        netAdvancedProbe?: boolean
+        netProbeUrl?: string
     }
 
     interface userConfig {

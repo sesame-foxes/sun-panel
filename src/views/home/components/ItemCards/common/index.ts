@@ -2,6 +2,7 @@ import type { MessageReactive } from 'naive-ui'
 import { usePanelState } from '@/store'
 import { PanelStateNetworkModeEnum } from '@/enums'
 import { message } from '@/utils/cmn/apiMessage'
+import { isLanReachable } from '@/utils/networkProbe'
 
 const panelState = usePanelState()
 
@@ -85,14 +86,19 @@ async function selectBestUrl(lanUrl: string, url: string, timeout?: number) {
 }
 
 // 获取项目地址，如果没有局域网地址，将直接使用默认地址。
-// 如果局域网地址可用并且开启了自动识别，优先尝试ping局域网地址，无法ping通将使用默认地址。
+// 高级探测模式：直接读取页面加载时的探测缓存结果（同步、无 loading），决定走内网还是默认地址。
+// 非高级探测的自动选择模式：保留点击时探测局域网地址的原有逻辑。
 export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
   let jumpUrl = ''
   if (itemInfo?.lanUrl === '') {
     jumpUrl = itemInfo.url
   }
   else {
-    if (panelState.panelConfig.netModeChangeAuto) {
+    if (panelState.panelConfig.netAdvancedProbe) {
+      // 高级探测：探测在页面加载时已完成，这里直接读缓存结果
+      jumpUrl = (isLanReachable() ? itemInfo.lanUrl : itemInfo.url) as string
+    }
+    else if (panelState.panelConfig.netModeChangeAuto) {
       await selectBestUrl(itemInfo.lanUrl || '', itemInfo.url, timeout).then((url) => {
         jumpUrl = url
       })
