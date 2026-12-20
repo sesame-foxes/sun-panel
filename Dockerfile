@@ -4,7 +4,7 @@ FROM node AS web_image
 # 华为源
 # RUN npm config set registry https://repo.huaweicloud.com/repository/npm/
 
-RUN npm install pnpm -g
+RUN npm install pnpm@9 -g
 
 WORKDIR /build
 
@@ -22,7 +22,7 @@ RUN pnpm run build
 # 最新alpine3.19导致sqlite3编译失败(https://github.com/mattn/go-sqlite3/issues/1164，
 # 临时解决方案:https://github.com/mattn/go-sqlite3/pull/1177)
 # sun-panel暂时解决方案使用golang:1.21-alpine3.18（因旧版本使用没问题，短期内较稳定） 
-FROM golang:1.21-alpine3.18 as server_image
+FROM golang:1.21-alpine3.18 AS server_image
 
 WORKDIR /build
 
@@ -62,4 +62,4 @@ RUN apk add --no-cache bash ca-certificates su-exec tzdata \
     && chmod +x ./sun-panel \
     && ./sun-panel -config-reset
 
-CMD ./sun-panel
+CMD ["./sun-panel"]
