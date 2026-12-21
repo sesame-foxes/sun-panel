@@ -13,6 +13,7 @@ import type { Language } from '@/store/modules/app/helper'
 import { getSiteStting } from '@/api/openness'
 import { apiRespErrMsg, setTitle } from '@/utils/cmn'
 import { defaultSetting } from '@/store/modules/app/helper'
+import { resetProbe } from '@/utils/networkProbe'
 
 const route = useRoute()
 // const userStore = useUserStore()
@@ -48,6 +49,8 @@ const loginPost = async () => {
       authStore.setToken(res.data.token)
       authStore.setUserInfo(res.data)
       panelState.reset() // 重置面板配置
+      // 重置探测缓存，确保登录后重新探测内外网
+      resetProbe()
 
       // 添加到账号管理器
       accountManagerStore.addAccount({

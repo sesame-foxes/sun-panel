@@ -86,30 +86,30 @@ async function selectBestUrl(lanUrl: string, url: string, timeout?: number) {
 }
 
 // 获取项目地址，如果没有局域网地址，将直接使用默认地址。
-// 手动切换网络模式后，所有模式都尊重 networkMode 的选择。
-// 高级探测模式：直接读取页面加载时的探测缓存结果（同步、无 loading），决定走内网还是默认地址。
-// 非高级探测的自动选择模式：保留点击时探测局域网地址的原有逻辑。
+// 只有"自动选择"开启时才走探测逻辑（高级探测或点击时探测）。
+// "自动选择"关闭时，直接尊重手动切换的 networkMode 选择。
 export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
   let jumpUrl = ''
   if (itemInfo?.lanUrl === '') {
     jumpUrl = itemInfo.url
   }
   else {
-    // 手动切换网络模式时，直接尊重用户选择，不再探测
-    if (panelState.networkMode === PanelStateNetworkModeEnum.wan) {
-      jumpUrl = itemInfo.url
+    // 1. 只有"自动选择"开启时才走探测逻辑
+    if (panelState.panelConfig.netModeChangeAuto) {
+      // 1a. 自动选择 + 高级探测都开启 → 读探测缓存结果（同步、无 loading）
+      if (panelState.panelConfig.netAdvancedProbe && panelState.panelConfig.netProbeUrl) {
+        jumpUrl = (isLanReachable() ? itemInfo.lanUrl : itemInfo.url) as string
+      }
+      // 1b. 只开自动选择 → 点击时探测局域网地址（原有逻辑）
+      else {
+        await selectBestUrl(itemInfo.lanUrl || '', itemInfo.url, timeout).then((url) => {
+          jumpUrl = url
+        })
+      }
     }
+    // 2. 自动选择关闭 → 直接尊重手动切换的 networkMode 选择
     else if (panelState.networkMode === PanelStateNetworkModeEnum.lan) {
       jumpUrl = itemInfo.lanUrl || itemInfo.url
-    }
-    else if (panelState.panelConfig.netAdvancedProbe) {
-      // 高级探测：探测在页面加载时已完成，这里直接读缓存结果
-      jumpUrl = (isLanReachable() ? itemInfo.lanUrl : itemInfo.url) as string
-    }
-    else if (panelState.panelConfig.netModeChangeAuto) {
-      await selectBestUrl(itemInfo.lanUrl || '', itemInfo.url, timeout).then((url) => {
-        jumpUrl = url
-      })
     }
     else {
       jumpUrl = itemInfo.url
