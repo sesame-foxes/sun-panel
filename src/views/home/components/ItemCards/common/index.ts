@@ -86,6 +86,7 @@ async function selectBestUrl(lanUrl: string, url: string, timeout?: number) {
 }
 
 // 获取项目地址，如果没有局域网地址，将直接使用默认地址。
+// 手动切换网络模式后，所有模式都尊重 networkMode 的选择。
 // 高级探测模式：直接读取页面加载时的探测缓存结果（同步、无 loading），决定走内网还是默认地址。
 // 非高级探测的自动选择模式：保留点击时探测局域网地址的原有逻辑。
 export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
@@ -94,7 +95,14 @@ export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
     jumpUrl = itemInfo.url
   }
   else {
-    if (panelState.panelConfig.netAdvancedProbe) {
+    // 手动切换网络模式时，直接尊重用户选择，不再探测
+    if (panelState.networkMode === PanelStateNetworkModeEnum.wan) {
+      jumpUrl = itemInfo.url
+    }
+    else if (panelState.networkMode === PanelStateNetworkModeEnum.lan) {
+      jumpUrl = itemInfo.lanUrl || itemInfo.url
+    }
+    else if (panelState.panelConfig.netAdvancedProbe) {
       // 高级探测：探测在页面加载时已完成，这里直接读缓存结果
       jumpUrl = (isLanReachable() ? itemInfo.lanUrl : itemInfo.url) as string
     }
@@ -104,7 +112,7 @@ export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
       })
     }
     else {
-      jumpUrl = (panelState.networkMode === PanelStateNetworkModeEnum.lan ? itemInfo.lanUrl : itemInfo.url) as string
+      jumpUrl = itemInfo.url
     }
   }
 

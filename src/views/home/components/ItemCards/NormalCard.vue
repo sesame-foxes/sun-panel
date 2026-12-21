@@ -124,12 +124,11 @@ async function handleMousedowClick(event: MouseEvent) {
 //   return jumpUrl
 // }
 
-function handleRightMenuSelect(key: string | number) {
+async function handleRightMenuSelect(key: string | number) {
   dropdownShow.value = false
   // console.log(currentRightSelectItem, key)
-  let jumpUrl = panelState.networkMode === PanelStateNetworkModeEnum.lan ? props.itemInfo?.lanUrl : props.itemInfo?.url
-  if (props.itemInfo?.lanUrl === '')
-    jumpUrl = props.itemInfo.url
+  // 使用 getItemUrl 保持与左键点击行为一致
+  const jumpUrl = await getItemUrl(props.itemInfo, panelState.panelConfig.netModeChangeAutoMaxPingMs)
   switch (key) {
     case 'newWindows':
       window.open(jumpUrl)

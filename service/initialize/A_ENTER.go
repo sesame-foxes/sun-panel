@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sun-panel/biz"
 	"sun-panel/global"
 	"sun-panel/initialize/cUserToken"
 	"sun-panel/initialize/config"
@@ -119,9 +118,9 @@ func InitApp() error {
 	global.SystemSetting = systemSettingCache.InItSystemSettingCache()
 	global.SystemMonitor = global.NewCache[interface{}](5*time.Hour, -1, "systemMonitorCache")
 
-	// 注册与统计程序
-	biz.ProAuth = *biz.NewProAuth()
-	biz.ProAuth.Start()
+	// PRO 授权验证已禁用：ProIsExpired() 永远返回 false，无需连接外部授权服务器
+	// biz.ProAuth = *biz.NewProAuth()
+	// biz.ProAuth.Start()
 	return nil
 }
 

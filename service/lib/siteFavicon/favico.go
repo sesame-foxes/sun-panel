@@ -58,32 +58,55 @@ func GetRemoteFileSize(url string) (int64, error) {
 }
 
 // 下载图片
-func DownloadImage(url, savePath string, maxSize int64) (*os.File, error) {
-	// 获取远程文件大小
-	fileSize, err := GetRemoteFileSize(url)
-	if err != nil {
-		return nil, err
-	}
-
-	// 判断文件大小是否在阈值内
-	if fileSize > maxSize {
-		return nil, fmt.Errorf("文件太大，不下载。大小：%d字节", fileSize)
+func DownloadImage(fileUrl, savePath string, maxSize int64) (*os.File, error) {
+	// 创建带超时的客户端
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return fmt.Errorf("too many redirects")
+			}
+			return nil
+		},
 	}
 
 	// 发送HTTP GET请求获取图片数据
-	response, err := http.Get(url)
+	response, err := client.Get(fileUrl)
 	if err != nil {
 		return nil, err
 	}
 	defer response.Body.Close()
 
-	// 检查HTTP响应状态
+	// 检查HTTP响应状态（跟随重定向后的最终状态）
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP request failed, status code: %d", response.StatusCode)
 	}
 
-	urlFileName := path.Base(url)
-	fileExt := path.Ext(url)
+	// 校验 Content-Type 是否为图片类型
+	// SVG 的 Content-Type 可能是 image/svg+xml、image/svg、application/xml，部分服务器甚至不返回
+	contentType := strings.ToLower(response.Header.Get("Content-Type"))
+	isImage := strings.Contains(contentType, "image/") ||
+		strings.Contains(contentType, "icon") ||
+		strings.Contains(contentType, "application/xml") ||
+		contentType == "" // 部分服务器不返回 Content-Type，放行并依赖后续扩展名判断
+	if !isImage {
+		return nil, fmt.Errorf("返回的不是图片格式，Content-Type: %s（可能被服务器拦截或重定向到错误页）", contentType)
+	}
+
+	// 获取远程文件大小（从响应头获取，避免额外 HEAD 请求）
+	fileSize := response.ContentLength
+	if fileSize > 0 && fileSize > maxSize {
+		return nil, fmt.Errorf("文件太大，不下载。大小：%d字节", fileSize)
+	}
+
+	// 提取扩展名：先解析 URL 去掉 query 参数，避免 ".svg?v=123" 这类错误
+	parsedURL, parseErr := url.Parse(fileUrl)
+	if parseErr != nil {
+		return nil, fmt.Errorf("URL 解析失败: %s", parseErr.Error())
+	}
+	fileExt := strings.ToLower(path.Ext(parsedURL.Path))
+
+	urlFileName := path.Base(parsedURL.Path)
 	fileName := cmn.Md5(fmt.Sprintf("%s%s", urlFileName, time.Now().String())) + fileExt
 
 	destination := strings.TrimRight(savePath, "/") + "/" + strings.TrimLeft(fileName, "/")

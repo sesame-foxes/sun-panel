@@ -33,7 +33,7 @@ const iconExt = computed(() => {
 
         <template v-else-if="itemIcon?.itemType === 2">
           <div v-if="iconExt === 'svg'" :style="{ backgroundColor: defaultBackground, ...defaultStyle }" class="flex justify-center items-center">
-            <img :src="itemIcon?.src" class="w-[35px] h-[35px]">
+            <img :src="itemIcon?.src" class="w-full h-full object-contain">
           </div>
           <NImage v-else :style="{ backgroundColor: defaultBackground, ...defaultStyle }" :src="itemIcon?.src" preview-disabled />
         </template>

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net"
+	"strings"
 	"sun-panel/global"
 	"sun-panel/lib/cmn"
 	"sun-panel/lib/proAuth"
@@ -84,6 +85,10 @@ func NewProAuth() *ProAuthType {
 		useHostFlag = "default"
 	} else if cfgAuthHost == "spare" {
 		proAuth.Config.Url = AuthUrl["spare"]
+	} else if strings.HasPrefix(cfgAuthHost, "http://") || strings.HasPrefix(cfgAuthHost, "https://") {
+		// 兼容明文 URL 配置（如 getDefaultConfig() 中的默认值）
+		proAuth.Config.Url = cfgAuthHost
+		useHostFlag = "custom"
 	} else {
 		// 默认认为是一个加密的网址
 		url, err := AES.Decrypt(hostAesKey, cfgAuthHost)

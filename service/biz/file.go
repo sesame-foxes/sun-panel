@@ -44,7 +44,8 @@ func (p *FileType) DownloadFileAndSaveDb(db *gorm.DB, fileUrl string, userId uin
 	}
 
 	pureFilePath := imgInfo.Name()[len(configUpload):]
-	ext := path.Ext(fileUrl)
+	// 扩展名统一从实际保存路径提取，确保与文件扩展名一致
+	ext := path.Ext(pureFilePath)
 
 	// 保存到数据库
 	fileInfo = models.File{
