@@ -49,7 +49,7 @@ onMounted(() => {
     <div class="flex flex-col items-center justify-center">
       <img :src="srcSvglogo" width="80" height="80" alt="">
       <div class="text-3xl font-semibold">
-        Sun-Panel（修改版）
+        Sun-Panel（修改版 基于1.3.0）
       </div>
       <div class="text-xl">
         <NGradientText type="info">
