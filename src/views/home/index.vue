@@ -16,7 +16,7 @@ import { useAccountManagerStore, useAppStore, useAuthStore, usePanelState } from
 import { PanelCardType, PanelPanelConfigStyleEnum, PanelStateNetworkModeEnum } from '@/enums'
 import { VisitMode } from '@/enums/auth'
 import { t } from '@/locales'
-import { startNetworkProbe } from '@/utils/networkProbe'
+import { resetProbe, startNetworkProbe } from '@/utils/networkProbe'
 
 interface ItemGroup extends Panel.ItemGroupCardCacheData {
 
@@ -147,6 +147,9 @@ function handleEditSuccess(item: Panel.ItemInfo) {
 
 function handleChangeNetwork(mode: PanelStateNetworkModeEnum) {
   panelState.setNetworkMode(mode)
+  // 手动切换网络模式时，清除探测缓存和定时器，确保 getItemUrl 尊重手动选择
+  // 不立即重启探测，避免探测结果覆盖手动设置；刷新页面后 onMounted 会自动重新探测
+  resetProbe()
   if (mode === PanelStateNetworkModeEnum.lan)
     ms.success(t('panelHome.changeToLanModelSuccess'))
 
