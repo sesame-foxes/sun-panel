@@ -44,7 +44,7 @@ const switchValue = computed({
     // 更新状态
     switchLoading.value = true
     const acticonStatus = !switchValue.value
-    execSwitchAction({ id: data.value.id, action: acticonStatus }).then(({ code, msg }) => {
+    execSwitchAction({ id: data.value.id, action: acticonStatus, server: data.value.server }).then(({ code, msg }) => {
       if (code !== 0)
         ms.warning(msg)
       else

@@ -3,6 +3,8 @@ package docker
 import (
 	"context"
 	"errors"
+	"net/http"
+	"time"
 
 	"github.com/docker/docker/api/types"
 	"github.com/docker/docker/api/types/container"
@@ -27,6 +29,24 @@ func NewClient() (Client, error) {
 
 func NewDockerClient() (*client.Client, error) {
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+	if err != nil {
+		return nil, err
+	}
+	return cli, nil
+}
+
+// NewDockerClientByHost 根据服务器地址创建docker客户端
+// 例如: tcp://192.168.1.100:2375 或 ssh://user@host
+func NewDockerClientByHost(host string) (*client.Client, error) {
+	if host == "" {
+		return nil, errors.New("docker host is empty")
+	}
+	cli, err := client.NewClientWithOpts(
+		client.WithHost(host),
+		client.WithAPIVersionNegotiation(),
+		// 设置超时，避免远程连接挂起过久
+		client.WithHTTPClient(&http.Client{Timeout: 30 * time.Second}),
+	)
 	if err != nil {
 		return nil, err
 	}

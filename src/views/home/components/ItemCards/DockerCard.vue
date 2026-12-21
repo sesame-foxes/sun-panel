@@ -287,8 +287,9 @@ function onClickoutside() {
 async function execSwitchAction(action: boolean, startSuccessCallback?: () => void) {
   operationLoading.value = true
   const containerId = itemCardInfo.value.expandParam.containerId
+  const containerServer = itemCardInfo.value.expandParam.containerServer
   await execSwitchActionApi({
-    id: containerId, action,
+    id: containerId, action, server: containerServer,
   }).then(async () => {
     // 成功
     if (action) {
@@ -318,10 +319,11 @@ async function execSwitchAction(action: boolean, startSuccessCallback?: () => vo
 async function fixCardDockerContainerIdByContainerName(info: Panel.ItemInfo) {
   // const containerId = info.expandParam.containerId as string
   const containerName = info.expandParam.containerName as string
+  const containerServer = info.expandParam.containerServer as string
   // console.log('容器异常', containerId, containerName)
   // 登录用户才能操作
   if (authStore.visitMode === VisitMode.VISIT_MODE_LOGIN) {
-    await getContainerIDByNameApi(containerName).then(({ data }) => {
+    await getContainerIDByNameApi(containerName, containerServer).then(({ data }) => {
       itemCardInfo.value.expandParam.containerId = data.id
       // 更新卡片信息
       itemIconEditApi(itemCardInfo.value).then(() => {
@@ -352,12 +354,13 @@ async function setContainerStatusError(errMsg: string) {
 async function getContainerStatus(info: Panel.ItemInfo, showLoading?: boolean) {
   const containerId = info.expandParam.containerId as string
   const containerName = info.expandParam.containerName as string
+  const containerServer = info.expandParam.containerServer as string
   if (!containerId)
     return
 
   if (showLoading)
     loading.value = true
-  await getContainerStatusApi<Docker.Container.Stats>(containerId).then(({ data }) => {
+  await getContainerStatusApi<Docker.Container.Stats>(containerId, containerServer).then(({ data }) => {
     lastTime.value = data.shotTime || ''
     updateStats(info, data)
     badgeMsg.value = ''
@@ -477,7 +480,7 @@ function registAndListenContainerStatsUpdate(info: Panel.ItemInfo) {
     })
 
     unRegisterListenPool[containerId] = unRegisterListen
-    store.registerContainerQueryStats(containerId)
+    store.registerContainerQueryStats(containerId, itemCardInfo.value.expandParam.containerServer)
   }
 }
 

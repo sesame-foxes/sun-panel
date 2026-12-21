@@ -5,14 +5,14 @@ import {
 } from 'naive-ui'
 
 import type { FormRules } from 'naive-ui'
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import IconEditor from '../IconEditor.vue'
 import UrlAddressInput from './components/UrlAddressInput.vue'
-import type { SystemApp } from '@/utils/cmn/builtInApps'
 import { t } from '@/locales'
 import { AppLoader, RoundCardModal, STip } from '@/components/common/'
 import { getList as getContainerListApi } from '@/api/docker/container'
 import { DockerContainerInfoState } from '@/enums/docker'
+import { DOCKER_LOCAL_SERVER_NAME } from '@/components/apps/DockerManage/store/dockerRemoteServer'
 
 const props = defineProps<{
   itemInfo: Panel.Info
@@ -44,6 +44,15 @@ async function getContainerList() {
   })
   containerListLoading.value = false
 }
+
+// 容器选择选项（本机: local，远程: 服务器名称）
+const containerOptions = computed(() => {
+  return containers.value.map(item => ({
+    label: `${item.server || DOCKER_LOCAL_SERVER_NAME}:${item.name}`,
+    value: item.id,
+    container: item,
+  }))
+})
 
 const item = ref(props.itemInfo)
 const builtinAppModalShow = ref(false)
@@ -78,6 +87,7 @@ const rulesExtends: FormRules = {
 const extendParam: Panel.ItemCardExpandParam.Docker = {
   containerId: '',
   containerName: '',
+  containerServer: '',
   openPageAndStart: false,
   cardType: '',
   showBadgeStatus: [],
@@ -117,6 +127,7 @@ onMounted(() => {
     ep.showBadgeStatus = props.itemInfo.expandParam.showBadgeStatus
     ep.openPageAndStartDelaySecond = props.itemInfo.expandParam.openPageAndStartDelaySecond
     ep.containerName = props.itemInfo.expandParam.containerName
+    ep.containerServer = props.itemInfo.expandParam.containerServer
 
     model.value.expandParam = ep
   }
@@ -128,12 +139,20 @@ function handleUpdateshowBadgeStatusValue(value: (string | number)[]) {
   // console.log(JSON.stringify(value))
 }
 
-function handleChange(value: string, appInfo: SystemApp) {
-  const containerName = appInfo.name
+function handleChange(value: string) {
+  // 找到选中的容器
+  const container = containerOptions.value.find(item => item.value === value)
+  if (!container)
+    return
+
+  const itemContainer = container.container
+  const containerName = itemContainer.name
+
   if (model.value.title === '')
     model.value.title = containerName
 
   model.value.expandParam.containerName = containerName
+  model.value.expandParam.containerServer = itemContainer.server || DOCKER_LOCAL_SERVER_NAME
 }
 </script>
 
@@ -178,9 +197,7 @@ function handleChange(value: string, appInfo: SystemApp) {
             v-model:value="model.expandParam.containerId"
             :loading="containerListLoading"
             filterable
-            label-field="name"
-            value-field="id"
-            :options="containers"
+            :options="containerOptions"
             @update:value="handleChange"
           />
         </NFormItem>

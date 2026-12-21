@@ -9,6 +9,7 @@ import (
 	"sun-panel/lib/docker"
 
 	"github.com/docker/docker/api/types"
+	"github.com/docker/docker/client"
 )
 
 // docker 官网文档
@@ -142,4 +143,37 @@ func calculateNetwork(network map[string]types.NetworkStats) (float64, float64) 
 		tx += float64(v.TxBytes) / 1024
 	}
 	return rx, tx
+}
+
+// GetContainerStatsByClient 使用指定客户端查询容器资源状态
+func (g *DockerType) GetContainerStatsByClient(ctx context.Context, cli *client.Client, containerId string) (dockerApiStructs.ContainerStats, error) {
+	var data dockerApiStructs.ContainerStats
+
+	res, err := cli.ContainerStats(ctx, containerId, false)
+	if err != nil {
+		return data, err
+	}
+	defer res.Body.Close()
+
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		res.Body.Close()
+		return data, err
+	}
+
+	var stats *types.StatsJSON
+	if err := json.Unmarshal(body, &stats); err != nil {
+		return data, err
+	}
+
+	data.CPUPercent = calculateCPUPercentUnix(stats)
+	data.IORead, data.IOWrite = calculateBlockIO(stats.BlkioStats)
+	data.Memory = float64(stats.MemoryStats.Usage) / 1024 / 1024
+	if cache, ok := stats.MemoryStats.Stats["cache"]; ok {
+		data.Cache = float64(cache) / 1024 / 1024
+	}
+	data.Memory = data.Memory - data.Cache
+	data.NetworkRX, data.NetworkTX = calculateNetwork(stats.Networks)
+	data.ShotTime = stats.Read
+	return data, nil
 }

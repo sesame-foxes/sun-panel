@@ -143,6 +143,8 @@ declare namespace Panel.ItemCardExpandParam {
     interface Docker {
         containerId: string
         containerName: string
+        // 容器所在服务器名称，本机为 local，远程为自定义名称
+        containerServer?: string
         openPageAndStart: bool
         openPageAndStartDelaySecond: number // 启动容器后延时n秒打开页面
         cardType: string

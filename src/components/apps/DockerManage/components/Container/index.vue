@@ -4,6 +4,8 @@ import { NAlert, NDataTable, NEllipsis, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import type { ComponentPublicInstance } from 'vue'
 import { useDockerStore } from '../../store/docker'
+import RemoteServerManager from '../RemoteServerManager/index.vue'
+import { DOCKER_LOCAL_SERVER_NAME, useDockerRemoteServerStore } from '../../store/dockerRemoteServer'
 import { RowAction, RowName } from './table'
 import { DockerContainerInfoState } from '@/enums/docker'
 import { t } from '@/locales'
@@ -11,11 +13,12 @@ import { SvgIcon } from '@/components/common'
 import { useDomainLinks } from '@/hooks/useDomainLinks'
 import { PanelCardType, PanelItemIconTypeEnum, PanelItemOpenMethodEnum } from '@/enums'
 import { useTriggerUpdateItemData } from '@/hooks/useTriggerUpdateItemData'
-import { EditItem } from '@/views/home/components'
+import EditItem from '@/views/home/components/EditItem/index.vue'
 
 const loadingList = ref(false)
 let intervalId: any
 const dockerState = useDockerStore()
+const remoteServerStore = useDockerRemoteServerStore()
 const domainLinks = useDomainLinks()
 const nSpace = ref<HTMLElement | ComponentPublicInstance | null>(null)
 const dataTableHeight = ref(0)
@@ -259,6 +262,7 @@ onMounted(async () => {
   handleResize()
   window.addEventListener('resize', handleResize)
   loadingList.value = true
+  await remoteServerStore.refreshRemoteServerList()
   await dockerState.refreshContainerList()
   loadingList.value = false
 
@@ -266,6 +270,11 @@ onMounted(async () => {
     dockerState.refreshContainerListStats()
   }, 5000) // 5000毫秒，即5秒
 })
+
+// 远程服务器列表变更后刷新容器列表
+function handleRemoteServerChanged() {
+  dockerState.refreshContainerList()
+}
 
 function handleResize() {
   nextTick(() => {
@@ -293,6 +302,7 @@ function addToGroupCard(row: Docker.Container.Info) {
     expandParam: {
       containerId: row.id,
       containerName: row.name,
+      containerServer: row.server || DOCKER_LOCAL_SERVER_NAME,
     },
   }
   editItemInfoShow.value = true
@@ -326,6 +336,9 @@ onUnmounted(() => {
             [{{ t('common.viewSolution') }}]
           </a>
         </NAlert>
+
+        <!-- 远程Docker服务器管理 -->
+        <RemoteServerManager class="mt-2" @changed="handleRemoteServerChanged" />
       </div>
 
       <div class="h-full flex">

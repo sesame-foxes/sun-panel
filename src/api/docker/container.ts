@@ -13,22 +13,22 @@ export function execSwitchAction<T>(param: Docker.Container.ExecSwitchActionReq)
   })
 }
 
-export function getContainerStatus<T>(containerId: string) {
+export function getContainerStatus<T>(containerId: string, server?: string) {
   return post<T>({
     url: '/docker/container/getContainerStatus',
-    data: { id: containerId },
+    data: { id: containerId, server },
   })
 }
 
-export function getContainersStats<T>(containerIds: string[]) {
+export function getContainersStats<T>(containerIds: string[], servers?: { [key: string]: string }) {
   return post<T>({
     url: '/docker/container/getContainersStats',
-    data: containerIds,
+    data: { ids: containerIds, servers },
   })
 }
-export function getContainerIDByName(name: string) {
+export function getContainerIDByName(name: string, server?: string) {
   return post<Docker.Container.Info>({
     url: '/docker/container/getContainerIDByName',
-    data: { name },
+    data: { name, server },
   })
 }

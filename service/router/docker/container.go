@@ -16,6 +16,9 @@ func InitContainer(router *gin.RouterGroup) {
 		r.POST("/docker/container/getList", apiDocker.Container.GetList)
 		r.POST("/docker/container/execSwitchActionByContainerID", apiDocker.Container.ExecSwitchActionByContainerID)
 		r.POST("/docker/container/getContainerIDByName", apiDocker.Container.GetContainerIDByName)
+		// 远程Docker服务器管理
+		r.POST("/docker/remoteServer/save", apiDocker.Container.SaveRemoteServers)
+		r.POST("/docker/remoteServer/getList", apiDocker.Container.GetRemoteServers)
 	}
 
 	// 公开模式（仅可以获取容器的状态）

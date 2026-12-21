@@ -15,6 +15,8 @@ export const useDockerCardStore = defineStore('docker-card', () => {
   const containerQueryStatsNum: ContainerQueryStatsNum = {}
   const containerRuningStats = ref<ContainerQueryStats>({})
   const containerQueryIds: string[] = []
+  // 容器id -> 服务器名称（本机为 local，远程为自定义名称）
+  const containerQueryServerMap: { [key: string]: string } = {}
 
   // const ms = useMessage()
 
@@ -52,7 +54,7 @@ export const useDockerCardStore = defineStore('docker-card', () => {
     }
 
     if (ids.length !== 0) {
-      await getContainersStatsApi<ContainerQueryStats>(ids).then((res) => {
+      await getContainersStatsApi<ContainerQueryStats>(ids, containerQueryServerMap).then((res) => {
         containerRuningStats.value = res.data
       }).catch((res) => {
         // if (res.code === -1) {
@@ -67,7 +69,7 @@ export const useDockerCardStore = defineStore('docker-card', () => {
   }
 
   // 注册容器查询状态
-  function registerContainerQueryStats(containerId: string) {
+  function registerContainerQueryStats(containerId: string, server?: string) {
     if (!containerQueryStatsNum[containerId])
       containerQueryStatsNum[containerId] = 0
 
@@ -77,6 +79,8 @@ export const useDockerCardStore = defineStore('docker-card', () => {
       containerQueryIds.push(containerId)
     if (!containerRuningStats.value[containerId])
       containerRuningStats.value[containerId] = {} as Docker.Container.Stats
+    if (server)
+      containerQueryServerMap[containerId] = server
   }
 
   // 注销容器查询状态
@@ -89,6 +93,7 @@ export const useDockerCardStore = defineStore('docker-card', () => {
           // 解除查询状态
           delete containerQueryStatsNum[containerId]
           delete containerRuningStats.value[containerId]
+          delete containerQueryServerMap[containerId]
           containerQueryIds.splice(containerQueryIds.indexOf(containerId), 1)
         //   console.log('解除查询状态', containerId)
         }

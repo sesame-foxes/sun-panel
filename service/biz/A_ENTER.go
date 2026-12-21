@@ -7,6 +7,7 @@ var (
 	ItemGroup     = ItemGroupType{}
 	OpenApi       = OpanApiType{}
 	Docker        = DockerType{}
+	DockerRemote  = DockerRemoteType{}
 	Version       = VersionStruct{}
 	Captcha       = CaptchaType{}
 	File          = FileType{}

@@ -10,6 +10,15 @@ declare namespace Docker {
 
 }
 
+declare namespace Docker.RemoteServer {
+    interface Info {
+        // 服务器名称（自定义）
+        name: string;
+        // 服务器地址，例如 tcp://192.168.1.100:2375
+        addr: string;
+    }
+}
+
 declare namespace Docker.Container {
     interface Port {
         ip: string;
@@ -21,6 +30,8 @@ declare namespace Docker.Container {
     interface Info {
         id :string
         name: string;
+        // 服务器名称，本机为 local，远程为自定义名称
+        server?: string;
         image: string;
         imageID?: string;
         command?: string;
@@ -33,6 +44,8 @@ declare namespace Docker.Container {
     interface ExecSwitchActionReq {
         id :string
         action:boolean
+        // 服务器名称，本机为 local，远程为自定义名称
+        server?: string
     }
 
     interface Stats {

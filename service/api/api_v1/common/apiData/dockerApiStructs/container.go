@@ -20,6 +20,7 @@ type ContainerPort struct {
 type ContainerInfo struct {
 	ID         string          `json:"id"`
 	Name       string          `json:"name"`
+	Server     string          `json:"server"` // 服务器名称，本机为 local，远程为自定义名称
 	Image      string          `json:"image"`
 	ImageID    string          `json:"imageID,omitempty"`
 	Command    string          `json:"command,omitempty"`
@@ -35,6 +36,7 @@ type ContainerInfoResp struct {
 type ExecSwitchActionByContainerIDReq struct {
 	ID     string `json:"id"`
 	Action bool   `json:"action"`
+	Server string `json:"server"` // 服务器名称，本机为 local，远程为自定义名称
 }
 
 type ContainerStats struct {
