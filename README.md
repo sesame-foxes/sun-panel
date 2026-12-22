@@ -1,3 +1,7 @@
+基于开源代码二次开发，自用版本。
+新增docker远程服务器适配
+新增内外网自动探测逻辑（无感探测，需要有内网检测用的页面）
+docker镜像支持amd64，armv8， 0.0.4版本有armv7，后续可能不会再编译armv7，时间太久。
 
 [[ 简体中文 ]](https://doc.sun-panel.top/zh_cn/) |
 [[ English ]](https://doc.sun-panel.top/)
