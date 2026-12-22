@@ -41,7 +41,7 @@ RUN go env -w GO111MODULE=on \
     && go install -a -v github.com/elazarl/go-bindata-assetfs/...@latest \
     && go-bindata-assetfs -o=assets/bindata.go -pkg=assets assets/...
 
-# build backend（在目标架构下经 QEMU 编译，兼容 CGO/sqlite3；amd64/arm64/arm/v7 均支持）
+# build backend（在目标架构下经 QEMU 编译，兼容 CGO/sqlite3；amd64/arm64 均支持）
 FROM golang:1.21-alpine3.18 AS server_image
 
 WORKDIR /build
