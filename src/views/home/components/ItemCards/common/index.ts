@@ -2,7 +2,7 @@ import type { MessageReactive } from 'naive-ui'
 import { usePanelState } from '@/store'
 import { PanelStateNetworkModeEnum } from '@/enums'
 import { message } from '@/utils/cmn/apiMessage'
-import { isLanReachable } from '@/utils/networkProbe'
+import { getProbeUrls, isLanReachable } from '@/utils/networkProbe'
 
 const panelState = usePanelState()
 
@@ -97,7 +97,7 @@ export async function getItemUrl(itemInfo: Panel.ItemInfo, timeout?: number) {
     // 1. 只有"自动选择"开启时才走探测逻辑
     if (panelState.panelConfig.netModeChangeAuto) {
       // 1a. 自动选择 + 高级探测都开启 → 读探测缓存结果（同步、无 loading）
-      if (panelState.panelConfig.netAdvancedProbe && panelState.panelConfig.netProbeUrl) {
+      if (panelState.panelConfig.netAdvancedProbe && getProbeUrls().length > 0) {
         jumpUrl = (isLanReachable() ? itemInfo.lanUrl : itemInfo.url) as string
       }
       // 1b. 只开自动选择 → 点击时探测局域网地址（原有逻辑）

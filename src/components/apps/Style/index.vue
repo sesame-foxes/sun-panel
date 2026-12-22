@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { UploadFileInfo } from 'naive-ui'
 import {
   NButton, NCard, NColorPicker, NFlex, NGrid,
-  NGridItem, NInput, NInputGroup,
+  NGridItem, NIcon, NInput, NInputGroup,
   NInputNumber, NPopconfirm,
   NSelect, NSlider, NSwitch, NTag, NUpload,
   NUploadDragger,
@@ -16,8 +16,9 @@ import { set as setUserConfig } from '@/api/panel/userConfig'
 import { t } from '@/locales'
 import { apiRespErrMsg } from '@/utils/cmn/apiMessage'
 import { FileType, PanelPanelConfigStyleEnum } from '@/enums'
-import { STip } from '@/components/common'
-import { getCacheTTLMinutes, setCacheTTLMinutes } from '@/utils/networkProbe'
+import { STip, SvgIcon } from '@/components/common'
+import { verifyUrlHttp } from '@/views/home/components/EditItem/itemCards/common'
+import { getCacheTTLMinutes, getProbeUrls, setCacheTTLMinutes } from '@/utils/networkProbe'
 
 const authStore = useAuthStore()
 const panelState = usePanelState()
@@ -122,9 +123,44 @@ function handleNetCacheTTLChange(value: number | null) {
   setCacheTTLMinutes(minutes)
 }
 
+// 初始化时兼容迁移旧版单地址配置 netProbeUrl
+getProbeUrls()
+
+const newProbeUrl = ref('')
+const probeUrlListShow = ref(false)
+const probeUrls = computed(() => (panelState.panelConfig.netProbeUrls || [])
+  .map(url => (url || '').trim())
+  .filter(Boolean))
+
+// 添加探测地址（格式只提示不阻拦，允许重复以外任意输入）
+function handleAddProbeUrl() {
+  const url = newProbeUrl.value.trim()
+  if (!url)
+    return
+  if (probeUrls.value.includes(url)) {
+    ms.warning(t('apps.baseSettings.netProbeUrlExists'))
+    return
+  }
+  if (!Array.isArray(panelState.panelConfig.netProbeUrls))
+    panelState.panelConfig.netProbeUrls = []
+  panelState.panelConfig.netProbeUrls.push(url)
+  newProbeUrl.value = ''
+  probeUrlListShow.value = true
+}
+
+// 删除探测地址（允许删空）
+function handleDeleteProbeUrl(index: number) {
+  const urls = panelState.panelConfig.netProbeUrls
+  if (!Array.isArray(urls))
+    return
+  urls.splice(index, 1)
+  if (urls.length === 0)
+    probeUrlListShow.value = false
+}
+
 // 高级探测开启但探测地址为空时，提示必填
 function isProbeUrlInvalid(): boolean {
-  return !!panelState.panelConfig.netAdvancedProbe && !panelState.panelConfig.netProbeUrl
+  return !!panelState.panelConfig.netAdvancedProbe && probeUrls.value.length === 0
 }
 </script>
 
@@ -348,7 +384,7 @@ function isProbeUrlInvalid(): boolean {
           v-model:value="panelState.panelConfig.netModeChangeAutoMaxPingMs"
           :step="5" size="small"
           :max="2000" :min="1"
-          :style="{ width: '100px' }" placeholder="50"
+          :style="{ width: '100px' }" placeholder="150"
           @update:value="handleNetModeChangeAutoMaxPingMsChange"
         />
       </div>
@@ -367,19 +403,67 @@ function isProbeUrlInvalid(): boolean {
         </span>
       </div>
 
-      <!-- 内网探测地址（高级探测开启时显示，必填） -->
-      <div v-if="panelState.panelConfig.netModeChangeAuto && panelState.panelConfig.netAdvancedProbe" class="flex items-center mt-[5px]">
-        <span class="mr-[10px]">{{ $t('apps.baseSettings.netProbeUrl') }}</span>
-        <NInput
-          v-model:value="panelState.panelConfig.netProbeUrl"
-          size="small"
-          :style="{ width: '220px' }"
-          placeholder="http://192.168.x.x:port"
-          :status="isProbeUrlInvalid() ? 'error' : undefined"
-        />
-        <span v-if="isProbeUrlInvalid()" class="ml-2 text-[12px]" style="color: var(--status-danger)">
-          {{ t('apps.baseSettings.netProbeUrlRequired') }}
-        </span>
+      <!-- 内网探测地址（高级探测开启时显示，可添加多个） -->
+      <div v-if="panelState.panelConfig.netModeChangeAuto && panelState.panelConfig.netAdvancedProbe" class="mt-[5px]">
+        <div class="flex items-center">
+          <span class="mr-[10px]">{{ $t('apps.baseSettings.netProbeUrl') }}</span>
+          <NInput
+            v-model:value="newProbeUrl"
+            size="small"
+            :style="{ width: '220px' }"
+            placeholder="http://192.168.x.x:port"
+            :status="isProbeUrlInvalid() ? 'error' : undefined"
+            @keyup.enter="handleAddProbeUrl"
+          />
+          <NButton size="small" type="primary" class="ml-2" @click="handleAddProbeUrl">
+            <template #icon>
+              <NIcon>
+                <SvgIcon icon="mingcute--add-fill" />
+              </NIcon>
+            </template>
+          </NButton>
+          <span v-if="isProbeUrlInvalid()" class="ml-2 text-[12px]" style="color: var(--status-danger)">
+            {{ t('apps.baseSettings.netProbeUrlRequired') }}
+          </span>
+          <span class="ml-2">
+            <STip>
+              <div class="max-w-[400px]">
+                {{ t('apps.baseSettings.netProbeUrlTip') }}
+              </div>
+            </STip>
+          </span>
+        </div>
+        <div v-if="!verifyUrlHttp(newProbeUrl || '')" class="text-xs text-orange-400">
+          {{ t('iconItem.urlNoHttpStartWarn') }}
+        </div>
+
+        <!-- 已添加的探测地址（默认收起） -->
+        <template v-if="probeUrls.length > 0">
+          <div
+            class="mt-1 flex items-center text-xs text-slate-500 cursor-pointer select-none"
+            @click="probeUrlListShow = !probeUrlListShow"
+          >
+            <span class="mr-1 inline-block transition-transform" :class="probeUrlListShow ? 'rotate-90' : ''">▸</span>
+            {{ t('apps.baseSettings.netProbeUrlCount', { count: probeUrls.length }) }}
+          </div>
+          <div
+            v-if="probeUrlListShow"
+            class="mt-1 rounded-lg border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800/50 overflow-hidden"
+          >
+            <div
+              v-for="(url, index) in probeUrls" :key="index"
+              class="flex items-center px-2 py-1 text-xs border-b border-slate-200 dark:border-zinc-700 last:border-b-0"
+            >
+              <span class="break-all">{{ url }}</span>
+              <div
+                class="ml-auto cursor-pointer text-slate-400 hover:text-red-500 transition-colors"
+                :title="t('common.delete')" @click.stop="handleDeleteProbeUrl(index)"
+              >
+                <SvgIcon icon="mingcute--close-line" style="width: 14px;height: 14px;" />
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
 
       <!-- 缓存时间（分钟，存 localStorage） -->

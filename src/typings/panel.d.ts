@@ -90,7 +90,9 @@ declare namespace Panel {
         netModeChangeAuto?: boolean
         netModeChangeAutoMaxPingMs?: number
         netAdvancedProbe?: boolean
+        /** @deprecated 旧版单探测地址，仅用于兼容迁移 */
         netProbeUrl?: string
+        netProbeUrls?: string[]
     }
 
     interface userConfig {

@@ -83,16 +83,35 @@ async function probeOnce(url: string): Promise<boolean> {
   })
 }
 
-// 执行一次探测：更新内存缓存，并按需切换 networkMode、重启 TTL 定时器
+// 读取探测地址列表，并兼容迁移旧版单地址配置 netProbeUrl
+export function getProbeUrls(): string[] {
+  const panelState = usePanelState()
+  const cfg = panelState.panelConfig
+  if (!Array.isArray(cfg.netProbeUrls))
+    cfg.netProbeUrls = []
+  if (cfg.netProbeUrls.length === 0 && cfg.netProbeUrl) {
+    cfg.netProbeUrls = [cfg.netProbeUrl]
+    cfg.netProbeUrl = ''
+  }
+  return cfg.netProbeUrls.map(url => (url || '').trim()).filter(Boolean)
+}
+
+// 执行一次探测：并行探测所有地址，任一成功即判为内网；更新内存缓存、按需切换 networkMode、重启 TTL 定时器
 async function runProbe(): Promise<void> {
   const panelState = usePanelState()
-  const probeUrl = panelState.panelConfig.netProbeUrl
-  if (!probeUrl) {
+  const probeUrls = getProbeUrls()
+  if (probeUrls.length === 0) {
     resetProbe()
     return
   }
 
-  const reachable = await probeOnce(probeUrl)
+  // HTTPS 页面下 HTTP 地址会被浏览器拦截（Mixed Content），跳过以免产生无意义报错
+  const candidates = window.location.protocol === 'https:'
+    ? probeUrls.filter(url => !url.startsWith('http://'))
+    : probeUrls
+  const reachable = candidates.length > 0
+    ? (await Promise.all(candidates.map(url => probeOnce(url)))).some(Boolean)
+    : false
   probeCache = { lanReachable: reachable, timestamp: Date.now() }
 
   // 探测结果变化时自动切换内外网模式（手动图标状态随之更新）
@@ -121,7 +140,7 @@ function isProbeConfigReady(): boolean {
   const panelState = usePanelState()
   return !!panelState.panelConfig.netModeChangeAuto
     && !!panelState.panelConfig.netAdvancedProbe
-    && !!panelState.panelConfig.netProbeUrl
+    && getProbeUrls().length > 0
 }
 
 // 启动探测（页面加载完成后调用）。
