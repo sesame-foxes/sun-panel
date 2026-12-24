@@ -39,8 +39,8 @@ func LoginInterceptor(c *gin.Context) {
 	// 直接返回缓存的用户信息
 	if userInfo, success := global.UserToken.Get(token); success {
 		c.Set("userInfo", userInfo)
-		// 异步更新会话最后活跃时间（缓存命中时也要更新）
-		go updateSessionLastTime(cToken)
+		// 异步更新会话活跃信息（缓存命中时也要更新）
+		go updateSessionActive(cToken, c.ClientIP())
 		return
 	}
 
@@ -58,14 +58,14 @@ func LoginInterceptor(c *gin.Context) {
 		global.CUserToken.SetDefault(cToken, token)
 		c.Set("userInfo", info)
 
-		// 异步更新会话最后活跃时间（不阻塞请求）
-		go updateSessionLastTime(cToken)
+		// 异步更新会话活跃信息（不阻塞请求）
+		go updateSessionActive(cToken, c.ClientIP())
 	}
 
 }
 
-// 更新会话最后活跃时间
-func updateSessionLastTime(cToken string) {
+// 更新会话最后活跃时间和IP（设备可能换了网络环境，IP会变化）
+func updateSessionActive(cToken string, ip string) {
 	mSession := models.UserSession{}
 	session, err := mSession.GetByCtsToken(cToken)
 	if err != nil {
@@ -73,8 +73,15 @@ func updateSessionLastTime(cToken string) {
 		global.Logger.Debug("session not found for cToken:", cToken)
 		return
 	}
-	if err := global.Db.Model(&models.UserSession{}).Where("id=?", session.ID).Update("last_time", time.Now()).Error; err != nil {
-		global.Logger.Errorln("update session last_time error:", err.Error())
+	updates := map[string]interface{}{
+		"last_time": time.Now(),
+	}
+	// IP 变化时才更新
+	if ip != "" && ip != session.Ip {
+		updates["ip"] = ip
+	}
+	if err := global.Db.Model(&models.UserSession{}).Where("id=?", session.ID).Updates(updates).Error; err != nil {
+		global.Logger.Errorln("update session active error:", err.Error())
 	}
 }
 
