@@ -125,6 +125,7 @@ func CreateDatabase(driver string, db *gorm.DB) error {
 		&models.ItemIconGroup{},
 		&models.ModuleConfig{},
 		&models.OpenApiToken{},
+		&models.UserSession{},
 	)
 
 	return err

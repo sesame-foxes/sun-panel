@@ -10,6 +10,7 @@ import (
 	"sun-panel/global"
 	"sun-panel/lib/cmn"
 	"sun-panel/models"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -107,6 +108,18 @@ func (l LoginApi) Login(c *gin.Context) {
 	global.Logger.Debug("token:", cToken, "|", bToken)
 	global.Logger.Debug(global.CUserToken.Get(cToken))
 
+	// 记录登录会话（用于登录设备管理）
+	userSession := models.UserSession{
+		CtsToken: cToken,
+		UserId:   info.ID,
+		Device:   cmn.ParseDevice(c.GetHeader("User-Agent")),
+		Ip:       c.ClientIP(),
+		LastTime: time.Now(),
+	}
+	if err := global.Db.Create(&userSession).Error; err != nil {
+		global.Logger.Errorln("create user session error:", err.Error())
+	}
+
 	// 设置当前用户信息
 	c.Set("userInfo", info)
 	info.Token = cToken // 重要 采用cToken,隐藏真实token
@@ -118,5 +131,14 @@ func (l *LoginApi) Logout(c *gin.Context) {
 	// userInfo, _ := base.GetCurrentUserInfo(c)
 	cToken := c.GetHeader("token")
 	global.CUserToken.Delete(cToken)
+
+	// 删除对应的登录会话记录
+	userInfo, _ := base.GetCurrentUserInfo(c)
+	if userInfo.ID != 0 {
+		if err := (&models.UserSession{}).DeleteByCtsToken(cToken, userInfo.ID); err != nil {
+			global.Logger.Errorln("logout delete session error:", err.Error())
+		}
+	}
+
 	apiReturn.Success(c)
 }

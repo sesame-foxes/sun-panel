@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"time"
 	"sun-panel/api/api_v1/common/apiReturn"
 	"sun-panel/global"
 	"sun-panel/models"
@@ -54,8 +55,24 @@ func LoginInterceptor(c *gin.Context) {
 		global.UserToken.SetDefault(info.Token, info)
 		global.CUserToken.SetDefault(cToken, token)
 		c.Set("userInfo", info)
+
+		// 异步更新会话最后活跃时间（不阻塞请求）
+		go updateSessionLastTime(cToken)
 	}
 
+}
+
+// 更新会话最后活跃时间
+func updateSessionLastTime(cToken string) {
+	session := models.UserSession{}
+	if _, err := session.GetByCtsToken(cToken); err != nil {
+		// 会话记录不存在（如旧数据升级前登录的会话），记录调试日志便于排查
+		global.Logger.Debug("session not found for cToken:", cToken)
+	} else {
+		if err := global.Db.Model(&session).Update("last_time", time.Now()).Error; err != nil {
+			global.Logger.Errorln("update session last_time error:", err.Error())
+		}
+	}
 }
 
 // 不验证缓存直接验证库省去没有缓存每次都要手动登录的问题

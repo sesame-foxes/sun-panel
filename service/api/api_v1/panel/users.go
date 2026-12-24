@@ -100,6 +100,10 @@ func (a UsersApi) Deletes(c *gin.Context) {
 			if err := tx.Delete(&models.ModuleConfig{}, "user_id=?", v).Error; err != nil {
 				return err
 			}
+			// 删除登录会话记录
+			if err := tx.Delete(&models.UserSession{}, "user_id=?", v).Error; err != nil {
+				return err
+			}
 			// // 删除文件记录（不删除资源文件）
 			// if err := tx.Delete(&models.File{}, "user_id=?", v).Error; err != nil {
 			// 	return err
@@ -187,6 +191,10 @@ func (a UsersApi) Update(c *gin.Context) {
 	}
 	// global.Logger.Debug("修改资料清空token", userInfo.Token)
 	global.UserToken.Delete(userInfo.Token) // 更新用户信息
+	// token被重置，该用户所有登录会话失效，清理会话记录
+	if err := (&models.UserSession{}).DeleteByUserId(param.ID); err != nil {
+		global.Logger.Errorln("user update delete sessions error:", err.Error())
+	}
 	// 返回token等基本信息
 	apiReturn.SuccessData(c, param)
 }

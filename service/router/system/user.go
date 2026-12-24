@@ -9,11 +9,17 @@ import (
 
 func InitUserRouter(router *gin.RouterGroup) {
 	api := api_v1.ApiGroupApp.ApiSystem.UserApi
+	sessionApi := api_v1.ApiGroupApp.ApiSystem.SessionApi
 	r := router.Group("", middleware.LoginInterceptor)
 	r.POST("/user/getInfo", api.GetInfo)
 	r.POST("/user/updatePassword", api.UpdatePasssword)
 	r.POST("/user/updateInfo", api.UpdateInfo)
 	r.POST("/user/getReferralCode", api.GetReferralCode)
+
+	// 登录设备（会话）管理
+	r.POST("/user/session/getList", sessionApi.GetList)
+	r.POST("/user/session/delete", sessionApi.Delete)
+	r.POST("/user/session/deleteOthers", sessionApi.DeleteOthers)
 
 	// 公开模式
 	rPublic := router.Group("", middleware.PublicModeInterceptor)

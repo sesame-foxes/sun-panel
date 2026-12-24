@@ -58,6 +58,9 @@ func PublicModeInterceptor(c *gin.Context) {
 		global.UserToken.SetDefault(info.Token, info)
 		global.CUserToken.SetDefault(cToken, token)
 		c.Set("userInfo", info)
+
+		// 异步更新会话最后活跃时间（不阻塞请求）
+		go updateSessionLastTime(cToken)
 	} else {
 		global.Logger.Debug("数据库查询用户失败", token)
 		apiReturn.ErrorByCode(c, apiReturn.ErrCodeTokenExpired)

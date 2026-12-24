@@ -111,6 +111,10 @@ func (a *UserApi) UpdatePasssword(c *gin.Context) {
 	}
 	// 删除token
 	global.UserToken.Delete(userInfo.Token)
+	// 改密后所有登录会话失效，清理会话记录
+	if err := (&models.UserSession{}).DeleteByUserId(userInfo.ID); err != nil {
+		global.Logger.Errorln("updatePassword delete sessions error:", err.Error())
+	}
 	apiReturn.Success(c)
 }
 

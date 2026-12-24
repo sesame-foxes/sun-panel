@@ -227,3 +227,47 @@ func AnyToJsonStr(anyData any) string {
 	}
 	return string(bjson)
 }
+
+// 从 User-Agent 解析设备描述（用于登录设备管理）
+// 返回类似 "Windows Chrome" / "iPhone Safari" / "Mac OS Firefox"
+func ParseDevice(userAgent string) string {
+	if userAgent == "" {
+		return "未知设备"
+	}
+
+	// 操作系统
+	osName := "未知系统"
+	switch {
+	case strings.Contains(userAgent, "Windows NT"):
+		osName = "Windows"
+	case strings.Contains(userAgent, "iPhone"):
+		osName = "iPhone"
+	case strings.Contains(userAgent, "iPad"):
+		osName = "iPad"
+	case strings.Contains(userAgent, "Android"):
+		osName = "Android"
+	case strings.Contains(userAgent, "Mac OS X") || strings.Contains(userAgent, "Macintosh"):
+		osName = "Mac OS"
+	case strings.Contains(userAgent, "Linux"):
+		osName = "Linux"
+	}
+
+	// 浏览器/客户端
+	browser := "未知浏览器"
+	switch {
+	case strings.Contains(userAgent, "Edg/"):
+		browser = "Edge"
+	case strings.Contains(userAgent, "OPR/"):
+		browser = "Opera"
+	case strings.Contains(userAgent, "MicroMessenger"):
+		browser = "微信"
+	case strings.Contains(userAgent, "Firefox/"):
+		browser = "Firefox"
+	case strings.Contains(userAgent, "Chrome/"):
+		browser = "Chrome"
+	case strings.Contains(userAgent, "Safari/"):
+		browser = "Safari"
+	}
+
+	return osName + " " + browser
+}

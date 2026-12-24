@@ -254,6 +254,26 @@
         "auto": "Follow the system ",
         "dark": "Dark ",
         "light": "Light "
+      },
+      "deviceManagement": {
+        "title": "Login Device Management",
+        "tip": "View devices logged in to this account and force them offline",
+        "device": "Device",
+        "ip": "IP Address",
+        "loginTime": "Login Time",
+        "lastActive": "Last Active",
+        "current": "Current Device",
+        "kick": "Force Offline",
+        "kickOthers": "Force Offline Other Devices",
+        "kickConfirm": "Are you sure you want to force this device offline? It will need to log in again.",
+        "kickOthersConfirm": "Are you sure you want to force all other devices offline? They will need to log in again.",
+        "empty": "No login device records",
+        "kickSuccess": "Device forced offline",
+        "kickOthersSuccess": "Other devices forced offline",
+        "refresh": "Refresh",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "autoCleanTip": "Device records inactive for a long time will be cleaned up automatically"
       }
     }
   },

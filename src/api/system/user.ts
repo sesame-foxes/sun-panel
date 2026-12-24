@@ -33,3 +33,25 @@ export function updatePassword<T>(oldPassword: string, newPassword: string) {
     data: { newPassword, oldPassword },
   })
 }
+
+// 登录设备（会话）列表
+export function getSessionList<T>() {
+  return post<T>({
+    url: '/user/session/getList',
+  })
+}
+
+// 踢掉指定会话
+export function deleteSession<T>(ctsToken: string) {
+  return post<T>({
+    url: '/user/session/delete',
+    data: { ctsToken },
+  })
+}
+
+// 踢掉除当前会话外的所有会话
+export function deleteOtherSessions<T>() {
+  return post<T>({
+    url: '/user/session/deleteOthers',
+  })
+}

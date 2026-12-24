@@ -1,14 +1,25 @@
 <script setup lang="ts">
 import type { FormInst, FormRules } from 'naive-ui'
-import { NButton, NCard, NDivider, NFlex, NForm, NFormItem, NInput, NSelect, useMessage } from 'naive-ui'
-import { ref } from 'vue'
+import { NButton, NCard, NDivider, NFlex, NForm, NFormItem, NInput, NPopconfirm, NSelect, NSpin, useMessage } from 'naive-ui'
+import { onMounted, ref } from 'vue'
 import { useAppStore, useAuthStore } from '@/store'
 import { languageOptions } from '@/utils/defaultData'
 import type { Language, Theme } from '@/store/modules/app/helper'
 import { AccountSwitcherManager, RoundCardModal, STip } from '@/components/common/'
-import { updateInfo, updatePassword } from '@/api/system/user'
+import { deleteOtherSessions, deleteSession, getSessionList, updateInfo, updatePassword } from '@/api/system/user'
 import { updateLocalUserInfo } from '@/utils/cmn'
 import { t } from '@/locales'
+
+// 登录设备（会话）项
+interface UserSessionItem {
+  id: number
+  ctsToken: string
+  device: string
+  ip: string
+  loginTime: string
+  lastTime: string
+  isCurrent: boolean
+}
 
 // const userStore = useUserStore()
 const authStore = useAuthStore()
@@ -143,6 +154,43 @@ function handleChangeTheme(value: Theme) {
   appStore.setTheme(value)
   // location.reload()
 }
+
+// ===== 登录设备管理 =====
+const sessions = ref<UserSessionItem[]>([])
+const sessionsLoading = ref(false)
+
+function loadSessions() {
+  sessionsLoading.value = true
+  getSessionList<UserSessionItem[]>().then((res) => {
+    sessions.value = res.data || []
+  }).catch((error) => {
+    ms.error(`${t('common.serverError')}:${error.msg}`)
+  }).finally(() => {
+    sessionsLoading.value = false
+  })
+}
+
+function handleKickSession(item: UserSessionItem) {
+  deleteSession(item.ctsToken).then(() => {
+    ms.success(t('apps.userInfo.deviceManagement.kickSuccess'))
+    loadSessions()
+  }).catch((error) => {
+    ms.error(`${t('common.serverError')}:${error.msg}`)
+  })
+}
+
+function handleKickOthers() {
+  deleteOtherSessions().then(() => {
+    ms.success(t('apps.userInfo.deviceManagement.kickOthersSuccess'))
+    loadSessions()
+  }).catch((error) => {
+    ms.error(`${t('common.serverError')}:${error.msg}`)
+  })
+}
+
+onMounted(() => {
+  loadSessions()
+})
 </script>
 
 <template>
@@ -234,6 +282,70 @@ function handleChangeTheme(value: Theme) {
 
       <div>
         <AccountSwitcherManager />
+      </div>
+    </NCard>
+
+    <!-- 登录设备管理 -->
+    <NCard style="border-radius:10px" class="mt-[10px]" size="small">
+      <template #header>
+        <div class="text-slate-500 font-bold">
+          <NFlex align="center">
+            {{ $t('apps.userInfo.deviceManagement.title') }}
+            <STip :content="$t('apps.userInfo.deviceManagement.tip')" />
+          </NFlex>
+        </div>
+      </template>
+
+      <NSpin :show="sessionsLoading">
+        <div v-if="sessions.length === 0 && !sessionsLoading" class="text-slate-400 text-[13px] py-2">
+          {{ $t('apps.userInfo.deviceManagement.empty') }}
+        </div>
+
+        <div v-else>
+          <div v-for="(item, index) in sessions" :key="item.ctsToken" class="py-[8px]" :class="index > 0 ? 'border-t border-dashed border-slate-300 dark:border-zinc-700' : ''">
+            <NFlex justify="space-between" align="center">
+              <div class="flex-1 min-w-0">
+                <NFlex align="center" :size="6">
+                  <span class="font-bold text-[13px] truncate">{{ item.device || t('apps.userInfo.deviceManagement.device') }}</span>
+                  <span v-if="item.isCurrent" class="text-[11px] px-[6px] py-[1px] rounded bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400 whitespace-nowrap">
+                    {{ $t('apps.userInfo.deviceManagement.current') }}
+                  </span>
+                </NFlex>
+                <div class="text-slate-400 text-[12px] mt-[2px]">
+                  {{ item.ip }} · {{ $t('apps.userInfo.deviceManagement.loginTime') }}: {{ item.loginTime }} · {{ $t('apps.userInfo.deviceManagement.lastActive') }}: {{ item.lastTime }}
+                </div>
+              </div>
+              <NPopconfirm v-if="!item.isCurrent" :positive-text="$t('apps.userInfo.deviceManagement.confirm')" :negative-text="$t('apps.userInfo.deviceManagement.cancel')" @positive-click="handleKickSession(item)">
+                <template #trigger>
+                  <NButton size="tiny" quaternary type="error">
+                    {{ $t('apps.userInfo.deviceManagement.kick') }}
+                  </NButton>
+                </template>
+                {{ $t('apps.userInfo.deviceManagement.kickConfirm') }}
+              </NPopconfirm>
+            </NFlex>
+          </div>
+        </div>
+      </NSpin>
+
+      <NDivider style="margin: 10px 0;" dashed />
+      <div>
+        <NFlex align="center" justify="space-between">
+          <NButton size="small" text type="primary" @click="loadSessions">
+            {{ $t('apps.userInfo.deviceManagement.refresh') }}
+          </NButton>
+          <NPopconfirm v-if="sessions.filter(s => !s.isCurrent).length > 0" :positive-text="$t('apps.userInfo.deviceManagement.confirm')" :negative-text="$t('apps.userInfo.deviceManagement.cancel')" @positive-click="handleKickOthers">
+            <template #trigger>
+              <NButton size="small" text type="error">
+                {{ $t('apps.userInfo.deviceManagement.kickOthers') }}
+              </NButton>
+            </template>
+            {{ $t('apps.userInfo.deviceManagement.kickOthersConfirm') }}
+          </NPopconfirm>
+        </NFlex>
+        <div class="text-slate-400 text-[12px] mt-[6px]">
+          {{ $t('apps.userInfo.deviceManagement.autoCleanTip') }}
+        </div>
       </div>
     </NCard>
     <!--
