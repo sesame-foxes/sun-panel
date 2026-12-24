@@ -29,9 +29,10 @@ WORKDIR /build
 
 # 先安装 go-bindata 工具（锁定版本，与项目代码解耦）
 # 只要版本号不变，此层永久命中构建缓存，避免每次 @latest 重新下载编译
+# 注意: go-bindata v3 的模块路径带 /v3 后缀（Go 模块语义化版本规范）
 RUN go env -w GO111MODULE=on \
     && export PATH=$PATH:/go/bin \
-    && go install github.com/go-bindata/go-bindata/go-bindata@v3.1.3 \
+    && go install github.com/go-bindata/go-bindata/v3/go-bindata@v3.1.3 \
     && go install github.com/elazarl/go-bindata-assetfs/go-bindata-assetfs@v1.0.1
 
 # 再拷贝项目资源并生成 bindata.go
