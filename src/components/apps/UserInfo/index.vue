@@ -374,7 +374,7 @@ onMounted(() => {
                   </span>
                 </NFlex>
                 <div class="text-slate-400 text-[12px] mt-[2px]">
-                  {{ item.ip }} · {{ formatLastActive(item.lastTime) }}
+                  {{ item.ip }} · {{ $t('apps.userInfo.deviceManagement.loginTime') }}: {{ item.loginTime }} · {{ $t('apps.userInfo.deviceManagement.lastActive') }}: {{ formatLastActive(item.lastTime) }}
                 </div>
               </div>
               <NPopconfirm v-if="!item.isCurrent" :positive-text="$t('apps.userInfo.deviceManagement.confirm')" :negative-text="$t('apps.userInfo.deviceManagement.cancel')" @positive-click="handleKickSession(item)">

@@ -39,6 +39,8 @@ func LoginInterceptor(c *gin.Context) {
 	// 直接返回缓存的用户信息
 	if userInfo, success := global.UserToken.Get(token); success {
 		c.Set("userInfo", userInfo)
+		// 异步更新会话最后活跃时间（缓存命中时也要更新）
+		go updateSessionLastTime(cToken)
 		return
 	}
 
