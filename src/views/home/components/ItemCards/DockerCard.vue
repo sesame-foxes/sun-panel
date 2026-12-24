@@ -44,6 +44,7 @@ const authStore = useAuthStore()
 const domainLinks = useDomainLinks()
 // let intervalId: any
 const showBadgeStatus = ref<DockerContainerInfoState[]>([])
+const showMetrics = ref<DockerMetric[]>([])
 const ms = useMessage()
 
 const windowShow = ref<boolean>(false)
@@ -498,6 +499,18 @@ function isShowBadgeStatus(value: DockerContainerInfoState): boolean {
   return inShowBadgeStatus(value) && containerState.value.runStatus === value
 }
 
+// 判断某个指标是否需要在卡片上显示
+// 兼容旧卡片：未配置 showMetrics 时默认显示全部（保持原有行为）
+function isShowMetric(metric: DockerMetric): boolean {
+  if (!Array.isArray(showMetrics.value))
+    return true
+
+  if (showMetrics.value.length === 0)
+    return true
+
+  return showMetrics.value.includes(metric)
+}
+
 function registAndListenContainerStatsUpdate(info: Panel.ItemInfo) {
   // const containerId = info.expandParam.containerId
   const containerId = itemCardInfo.value.expandParam.containerId
@@ -576,6 +589,8 @@ async function mounted(info: Panel.ItemInfo) {
 
   if (info.expandParam.showBadgeStatus)
     showBadgeStatus.value = info.expandParam.showBadgeStatus
+
+  showMetrics.value = Array.isArray(info.expandParam.showMetrics) ? info.expandParam.showMetrics : []
 }
 
 // 因为动态缓存卡片所以要监听变化
@@ -673,10 +688,17 @@ onUnmounted(() => {
                         v-else-if="containerState.runStatus === DockerContainerInfoState.running" :line-clamp="2"
                         class="text-xs"
                       >
-                        CPU:{{ roundNumberToOneDecimalPlaces(containerState.cpuPercent) }}%
-                        RAM:{{ formatMemory(containerState.memory) }}
-                        <br>
-                        <span :title="`累计 ↓${formatNetTotal(containerState.networkRX)} ↑${formatNetTotal(containerState.networkTX)}`">
+                        <span v-if="isShowMetric('cpu')">
+                          CPU:{{ roundNumberToOneDecimalPlaces(containerState.cpuPercent) }}%
+                        </span>
+                        <span v-if="isShowMetric('memory')">
+                          RAM:{{ formatMemory(containerState.memory) }}
+                        </span>
+                        <br v-if="isShowMetric('cpu') && isShowMetric('memory')">
+                        <span
+                          v-if="isShowMetric('network')"
+                          :title="`累计 ↓${formatNetTotal(containerState.networkRX)} ↑${formatNetTotal(containerState.networkTX)}`"
+                        >
                           ↓{{ formatNetSpeed(netSpeedRX) }} ↑{{ formatNetSpeed(netSpeedTX) }}
                         </span>
                       </NEllipsis>

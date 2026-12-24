@@ -445,6 +445,11 @@
     "showBadgeStatusNo": "Do not show",
     "showBadgeStatusRestarting": "Restarting",
     "showBadgeStatusRunning": "Running",
+    "showMetrics": "Show Metrics",
+    "showMetricsTip": "Check the metrics to display on the card; unchecked ones will be hidden",
+    "metricCpu": "CPU",
+    "metricMemory": "Memory",
+    "metricNetwork": "Network",
     "systemApp": "system applications",
     "urlNoHttpStartWarn": "Reminder: The link does not start with the standard \"http://\" or \"https://\". If it is correct, please ignore this reminder."
   },

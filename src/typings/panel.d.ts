@@ -8,6 +8,9 @@ enum DockerContainerInfoState {
     dead = 'dead',
 }
 
+// docker卡片按需显示的指标
+type DockerMetric = 'cpu' | 'memory' | 'network'
+
 
 declare namespace Panel {
 
@@ -152,6 +155,7 @@ declare namespace Panel.ItemCardExpandParam {
         openPageAndStartDelaySecond: number // 启动容器后延时n秒打开页面
         cardType: string
         showBadgeStatus?: DockerContainerInfoState[]
+        showMetrics?: DockerMetric[] // 按需显示的指标：cpu / memory / network
     }
 
     // // 网络模式切换按钮

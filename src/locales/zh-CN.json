@@ -445,6 +445,11 @@
     "showBadgeStatusNo": "不显示",
     "showBadgeStatusRestarting": "重启中",
     "showBadgeStatusRunning": "运行中",
+    "showMetrics": "显示指标",
+    "showMetricsTip": "勾选后在卡片上按需显示对应指标，不勾选则不显示",
+    "metricCpu": "CPU",
+    "metricMemory": "内存",
+    "metricNetwork": "网速",
     "systemApp": "系统应用",
     "urlNoHttpStartWarn": "提醒：链接没有以标准的“http://”或“https://”开头，如果确认无误请忽略本提醒"
   },

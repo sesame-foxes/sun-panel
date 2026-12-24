@@ -91,8 +91,16 @@ const extendParam: Panel.ItemCardExpandParam.Docker = {
   openPageAndStart: false,
   cardType: '',
   showBadgeStatus: [],
+  showMetrics: [],
   openPageAndStartDelaySecond: 0,
 }
+
+// 按需显示的指标选项
+const metricOptions: { label: string; value: DockerMetric }[] = [
+  { label: t('iconItem.metricCpu'), value: 'cpu' },
+  { label: t('iconItem.metricMemory'), value: 'memory' },
+  { label: t('iconItem.metricNetwork'), value: 'network' },
+]
 
 const model = ref(props.itemInfo)
 
@@ -125,6 +133,7 @@ onMounted(() => {
     ep.openPageAndStart = props.itemInfo.expandParam.openPageAndStart
     ep.cardType = props.itemInfo.expandParam.cardType
     ep.showBadgeStatus = props.itemInfo.expandParam.showBadgeStatus
+    ep.showMetrics = props.itemInfo.expandParam.showMetrics
     ep.openPageAndStartDelaySecond = props.itemInfo.expandParam.openPageAndStartDelaySecond
     ep.containerName = props.itemInfo.expandParam.containerName
     ep.containerServer = props.itemInfo.expandParam.containerServer
@@ -137,6 +146,10 @@ function handleUpdateshowBadgeStatusValue(value: (string | number)[]) {
   model.value.expandParam.showBadgeStatus = value
   // message.info(JSON.stringify(value))
   // console.log(JSON.stringify(value))
+}
+
+function handleUpdateShowMetricsValue(value: (string | number)[]) {
+  model.value.expandParam.showMetrics = value as DockerMetric[]
 }
 
 function handleChange(value: string) {
@@ -227,6 +240,23 @@ function handleChange(value: string) {
           <NCheckbox :value="DockerContainerInfoState.running" :label="t('iconItem.showBadgeStatusRunning')" />
           <NCheckbox :value="DockerContainerInfoState.restarting" :label="t('iconItem.showBadgeStatusRestarting')" />
           <NCheckbox :value="DockerContainerInfoState.exited" :label="t('iconItem.showBadgeStatusExited')" />
+        </NSpace>
+      </NCheckboxGroup>
+    </NFormItem>
+
+    <NFormItem>
+      <template #label>
+        <NFlex align="center">
+          <span class="font-bold">
+            {{ $t('iconItem.showMetrics') }}
+          </span>
+          <STip :content="t('iconItem.showMetricsTip')" />
+        </NFlex>
+      </template>
+
+      <NCheckboxGroup :value="model.expandParam.showMetrics" @update:value="handleUpdateShowMetricsValue">
+        <NSpace item-style="display: flex;" align="center">
+          <NCheckbox v-for="opt in metricOptions" :key="opt.value" :value="opt.value" :label="opt.label" />
         </NSpace>
       </NCheckboxGroup>
     </NFormItem>
