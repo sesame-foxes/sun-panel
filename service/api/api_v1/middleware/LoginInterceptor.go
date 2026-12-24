@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"time"
 	"sun-panel/api/api_v1/common/apiReturn"
 	"sun-panel/global"
@@ -40,7 +41,7 @@ func LoginInterceptor(c *gin.Context) {
 	if userInfo, success := global.UserToken.Get(token); success {
 		c.Set("userInfo", userInfo)
 		// 异步更新会话活跃信息（缓存命中时也要更新）
-		global.Logger.Errorln("[TEST] cache hit, calling updateSessionActive")
+		fmt.Println("[TEST] cache hit, calling updateSessionActive, ip=", c.ClientIP())
 		go updateSessionActive(cToken, c.ClientIP())
 		return
 	}
@@ -72,16 +73,16 @@ func updateSessionActive(cToken string, ip string) {
 	if len(cToken) > 10 {
 		cTokenPrefix = cToken[:10]
 	}
-	global.Logger.Errorln("[DEBUG] updateSessionActive called, cToken=", cTokenPrefix, "... ip=", ip)
+	fmt.Println("[DEBUG] updateSessionActive called, cToken=", cTokenPrefix, "... ip=", ip)
 	mSession := models.UserSession{}
 	session, err := mSession.GetByCtsToken(cToken)
 	if err != nil {
 		// 会话记录不存在（如旧数据升级前登录的会话），记录调试日志便于排查
-		global.Logger.Errorln("[DEBUG] session not found for cToken:", cTokenPrefix, " err=", err.Error())
+		fmt.Println("[DEBUG] session not found for cToken:", cTokenPrefix, " err=", err.Error())
 		return
 	}
 	// 调试：打印 IP 对比
-	global.Logger.Errorln("[DEBUG] session IP check: db=", session.Ip, " request=", ip)
+	fmt.Println("[DEBUG] session IP check: db=", session.Ip, " request=", ip)
 	updates := map[string]interface{}{
 		"last_time": time.Now(),
 	}
@@ -90,7 +91,7 @@ func updateSessionActive(cToken string, ip string) {
 		updates["ip"] = ip
 	}
 	if err := global.Db.Model(&models.UserSession{}).Where("id=?", session.ID).Updates(updates).Error; err != nil {
-		global.Logger.Errorln("[DEBUG] update session active error:", err.Error())
+		fmt.Println("[DEBUG] update session active error:", err.Error())
 	}
 }
 
