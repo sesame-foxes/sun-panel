@@ -22,6 +22,7 @@ declare namespace Panel {
         sort?: number
         lanUrl?: string
         description?: string
+        remark?: string // 备注（仅登录可见，hover 显示）
         openMethod: number
         itemIconGroupId?: number
 

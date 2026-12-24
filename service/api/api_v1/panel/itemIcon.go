@@ -51,6 +51,7 @@ func (a *ItemIcon) Edit(c *gin.Context) {
 	saveData.Url = req.Url
 	saveData.LanUrl = req.LanUrl
 	saveData.Description = req.Description
+	saveData.Remark = req.Remark
 	saveData.OpenMethod = req.OpenMethod
 	saveData.Sort = req.Sort
 	saveData.BackgroundColor = req.BackgroundColor
@@ -106,6 +107,7 @@ func (a *ItemIcon) AddMultiple(c *gin.Context) {
 		saveData.Url = v.Url
 		saveData.LanUrl = v.LanUrl
 		saveData.Description = v.Description
+		saveData.Remark = v.Remark
 		saveData.OpenMethod = v.OpenMethod
 		saveData.Sort = v.Sort
 		saveData.BackgroundColor = v.BackgroundColor
@@ -180,6 +182,7 @@ func (a *ItemIcon) GetListByGroupId(c *gin.Context) {
 		temp.Url = v.Url
 		temp.LanUrl = v.LanUrl
 		temp.Description = v.Description
+		temp.Remark = v.Remark
 		temp.OpenMethod = v.OpenMethod
 		temp.Sort = v.Sort
 		temp.BackgroundColor = v.BackgroundColor

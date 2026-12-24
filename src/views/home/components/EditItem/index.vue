@@ -49,6 +49,7 @@ const restoreDefault: Panel.Info = {
   url: '',
   lanUrl: '',
   description: '',
+  remark: '',
   openMethod: 2,
   cardType: 1,
 }

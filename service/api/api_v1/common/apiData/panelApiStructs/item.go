@@ -16,6 +16,7 @@ type ItemInfo struct {
 	Url             string                    `json:"url"`
 	LanUrl          string                    `json:"lanUrl"`
 	Description     string                    `json:"description"`
+	Remark          string                    `json:"remark"`
 	OpenMethod      int                       `json:"openMethod"`
 	Sort            int                       `json:"sort"`
 	BackgroundColor string                    `json:"backgroundColor"` // 背景色 1.5.0

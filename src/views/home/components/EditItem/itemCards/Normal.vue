@@ -136,6 +136,20 @@ watch(
       </div>
     </NFormItem>
 
+    <NFormItem path="remark">
+      <template #label>
+        <NFlex align="center">
+          <span class="font-bold">
+            {{ $t('iconItem.remark') }}
+          </span>
+          <STip :content="t('iconItem.remarkTip')" />
+        </NFlex>
+      </template>
+      <div class="w-full">
+        <NInput v-model:value="model.remark" type="textarea" :rows="2" show-count :maxlength="200" clearable :placeholder="$t('iconItem.remarkInputPlaceholder')" />
+      </div>
+    </NFormItem>
+
     <!-- <NFormItem path="url" :label="$t('iconItem.defaultUrl')">
       <div class="w-full">
         <NInputGroup>

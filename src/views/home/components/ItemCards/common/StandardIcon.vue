@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { NEllipsis } from 'naive-ui'
+import { NEllipsis, NTooltip } from 'naive-ui'
 import type { PanelPanelConfigStyleEnum } from '@/enums'
 import { ItemCard, ItemIcon } from '@/components/common'
 import { defaultItemCardBackgroundColor } from '@/utils/defaultData'
+import { VisitMode } from '@/enums/auth'
+import { useAuthStore } from '@/store'
 
 interface Prop {
   itemInfo: Panel.ItemInfo
@@ -18,6 +20,10 @@ const props = defineProps<Prop>()
 
 const defaultBackground = defaultItemCardBackgroundColor
 const backgroundRef = computed(() => props.backgroundColor || defaultBackground)
+
+const authStore = useAuthStore()
+// 备注仅登录状态可见
+const showRemark = computed(() => authStore.visitMode === VisitMode.VISIT_MODE_LOGIN && !!props.itemInfo?.remark)
 
 const calculateLuminance = (color: string) => {
   const hex = color.replace(/^#/, '')
@@ -45,54 +51,61 @@ onMounted(() => {
 
 <template>
   <div class="app-icon w-full">
-    <ItemCard
-      :card-type-style="cardStyle"
-      :background-color="backgroundColor"
-      :icon-text-icon-hide-title="iconTextIconHideTitle"
-      :icon-text-color="iconTextColor"
-      :icon-text="itemInfo?.title"
-    >
-      <template #small>
-        <div
-          class="app-icon-small-icon overflow-hidden  w-[70px] h-[70px] mx-auto rounded-2xl"
-          :title="itemInfo?.description"
+    <NTooltip trigger="hover" :disabled="!showRemark" placement="top">
+      <template #trigger>
+        <ItemCard
+          :card-type-style="cardStyle"
+          :background-color="backgroundColor"
+          :icon-text-icon-hide-title="iconTextIconHideTitle"
+          :icon-text-color="iconTextColor"
+          :icon-text="itemInfo?.title"
         >
-          <ItemIcon :item-icon="itemInfo?.icon" :color="textColor" />
-        </div>
-        <div
-          v-if="!iconTextIconHideTitle"
-          class="app-icon-small-title text-center app-icon-text-shadow cursor-pointer mt-[2px]"
-          :style="{ color: iconTextColor }"
-        >
-          <span>{{ itemInfo?.title }}</span>
-        </div>
-      </template>
-
-      <template #info>
-        <!-- 图标 -->
-        <div class="app-icon-info-icon w-[70px] h-[70px]">
-          <div class="w-[70px] h-full flex items-center justify-center">
-            <ItemIcon :item-icon="itemInfo?.icon" :size="50" class="overflow-hidden rounded-xl" :color="textColor" />
-          </div>
-        </div>
-
-        <!-- 文字 -->
-        <!-- 如果为纯白色，将自动根据背景的明暗计算字体的黑白色 -->
-        <div class="text-white flex items-center" :style="{ color: (!iconTextColor || iconTextColor === '#ffffff') ? textColor : iconTextColor, maxWidth: 'calc(100% - 80px)' }">
-          <div class="app-icon-info-text-box w-full">
-            <div class="app-icon-info-text-box-title font-semibold w-full">
-              <NEllipsis>
-                {{ itemInfo?.title }}
-              </NEllipsis>
+          <template #small>
+            <div
+              class="app-icon-small-icon overflow-hidden  w-[70px] h-[70px] mx-auto rounded-2xl"
+              :title="itemInfo?.description"
+            >
+              <ItemIcon :item-icon="itemInfo?.icon" :color="textColor" />
             </div>
-            <div v-if="!iconTextInfoHideDescription" class="app-icon-info-text-box-description">
-              <NEllipsis :line-clamp="2" class="text-xs">
-                {{ itemInfo?.description }}
-              </NEllipsis>
+            <div
+              v-if="!iconTextIconHideTitle"
+              class="app-icon-small-title text-center app-icon-text-shadow cursor-pointer mt-[2px]"
+              :style="{ color: iconTextColor }"
+            >
+              <span>{{ itemInfo?.title }}</span>
             </div>
-          </div>
-        </div>
+          </template>
+
+          <template #info>
+            <!-- 图标 -->
+            <div class="app-icon-info-icon w-[70px] h-[70px]">
+              <div class="w-[70px] h-full flex items-center justify-center">
+                <ItemIcon :item-icon="itemInfo?.icon" :size="50" class="overflow-hidden rounded-xl" :color="textColor" />
+              </div>
+            </div>
+
+            <!-- 文字 -->
+            <!-- 如果为纯白色，将自动根据背景的明暗计算字体的黑白色 -->
+            <div class="text-white flex items-center" :style="{ color: (!iconTextColor || iconTextColor === '#ffffff') ? textColor : iconTextColor, maxWidth: 'calc(100% - 80px)' }">
+              <div class="app-icon-info-text-box w-full">
+                <div class="app-icon-info-text-box-title font-semibold w-full">
+                  <NEllipsis>
+                    {{ itemInfo?.title }}
+                  </NEllipsis>
+                </div>
+                <div v-if="!iconTextInfoHideDescription" class="app-icon-info-text-box-description">
+                  <NEllipsis :line-clamp="2" class="text-xs">
+                    {{ itemInfo?.description }}
+                  </NEllipsis>
+                </div>
+              </div>
+            </div>
+          </template>
+        </ItemCard>
       </template>
-    </ItemCard>
+      <div class="max-w-[300px] whitespace-pre-wrap break-words">
+        {{ itemInfo?.remark }}
+      </div>
+    </NTooltip>
   </div>
 </template>

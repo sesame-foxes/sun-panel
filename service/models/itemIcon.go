@@ -17,6 +17,7 @@ type ItemIcon struct {
 	Url             string                    `gorm:"type:varchar(1000)" json:"url"`
 	LanUrl          string                    `gorm:"type:varchar(1000)" json:"lanUrl"`
 	Description     string                    `gorm:"type:varchar(1000)" json:"description"`
+	Remark          string                    `gorm:"type:varchar(1000)" json:"remark"` // 备注（仅登录可见，hover 显示）
 	OpenMethod      int                       `gorm:"type:tinyint(1)" json:"openMethod"`
 	Sort            int                       `gorm:"type:int(11)" json:"sort"`
 	BackgroundColor string                    `gorm:"type:varchar(20)" json:"backgroundColor"` // 背景色 1.5.0新增
