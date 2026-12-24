@@ -2,7 +2,7 @@
 import type { WatchStopHandle } from 'vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { DropdownOption } from 'naive-ui'
-import { NDropdown, NEllipsis, NFlex, NSpin, useMessage } from 'naive-ui'
+import { NDropdown, NEllipsis, NFlex, NSpin, NTooltip, useMessage } from 'naive-ui'
 import { useDockerCardStore } from './dockerCard/store'
 import { getItemUrl } from './common'
 import type { PanelPanelConfigStyleEnum } from '@/enums'
@@ -53,6 +53,9 @@ const windowTitle = ref<string>('')
 const windowIframeIsLoad = ref<boolean>(false)
 
 const itemCardInfo = ref(props.itemInfo)
+
+// 备注仅登录状态可见
+const showRemark = computed(() => authStore.visitMode === VisitMode.VISIT_MODE_LOGIN && !!itemCardInfo.value?.remark)
 
 const unRegisterListenPool: { [key: string]: WatchStopHandle } = {}
 
@@ -607,109 +610,116 @@ onUnmounted(() => {
     @contextmenu="(e) => handleContextMenu(e)"
     @mousedown="handleMousedowClick"
   >
-    <ItemCard
-      :card-type-style="cardStyle" :background-color="backgroundColor"
-      :icon-text-icon-hide-title="iconTextIconHideTitle" :icon-text-color="iconTextColor"
-      :icon-text="itemCardInfo?.title"
-    >
-      <template #small>
-        <NSpin :show="operationLoading">
-          <div class="app-icon-small-icon overflow-hidden w-[70px] h-[70px] mx-auto rounded-2xl relative">
-            <ItemIcon :item-icon="itemCardInfo?.icon" :color="textColor" />
-            <div
-              v-if="isShowBadgeStatus(containerState.runStatus as DockerContainerInfoState)"
-              class="dot dot-small flex items-center justify-center border"
-              :style="{ backgroundColor: badgeStatusColor }" :title="badgeMsg"
-            >
-              <!-- <SvgIconOnline icon="tabler:activity-heartbeat" /> -->
-            </div>
-          </div>
-        </NSpin>
-      </template>
-
-      <template #info>
-        <NSpin :show="operationLoading" style="width: 100%;">
-          <div class="flex">
-            <!-- 图标 -->
-            <div class="app-icon-info-icon w-[70px] h-[70px]">
-              <div class="w-[70px] h-full flex items-center justify-center">
-                <ItemIcon
-                  :item-icon="itemCardInfo?.icon" :size="50" class="overflow-hidden rounded-xl"
-                  :color="textColor"
-                />
-              </div>
-            </div>
-
-            <div
-              v-if="isShowBadgeStatus(containerState.runStatus as DockerContainerInfoState)"
-              class="dot dot-info flex items-center justify-center border"
-              :style="{ backgroundColor: badgeStatusColor }" :title="badgeMsg"
-            >
-              <!-- <SvgIconOnline icon="tabler:activity-heartbeat" /> -->
-            </div>
-
-            <!-- 文字 -->
-            <!-- 如果为纯白色，将自动根据背景的明暗计算字体的黑白色 -->
-            <div
-              class="text-white flex items-center"
-              :style="{ color: (!iconTextColor || iconTextColor === '#ffffff') ? textColor : iconTextColor, maxWidth: 'calc(100% - 80px)' }"
-            >
-              <div class="app-icon-info-text-box w-full">
-                <div class="app-icon-info-text-box-title font-semibold w-full">
-                  <NEllipsis>
-                    {{ itemCardInfo?.title }}
-                  </NEllipsis>
-                </div>
-                <div v-if="!iconTextInfoHideDescription" class="app-icon-info-text-box-description">
-                  <NEllipsis v-if="loading" :line-clamp="2" class="text-xs">
-                    loading...
-                  </NEllipsis>
-                  <NEllipsis
-                    v-else-if="containerState.runStatus === DockerContainerInfoState.running" :line-clamp="2"
-                    class="text-xs"
-                  >
-                    CPU:{{ roundNumberToOneDecimalPlaces(containerState.cpuPercent) }}%
-                    RAM:{{ formatMemory(containerState.memory) }}
-                    <br>
-                    <span :title="`累计 ↓${formatNetTotal(containerState.networkRX)} ↑${formatNetTotal(containerState.networkTX)}`">
-                      ↓{{ formatNetSpeed(netSpeedRX) }} ↑{{ formatNetSpeed(netSpeedTX) }}
-                    </span>
-                  </NEllipsis>
-                  <NEllipsis
-                    v-else-if="containerState.runStatus === DockerContainerInfoState.restarting"
-                    :line-clamp="2" class="text-xs"
-                  >
-                    {{ t('iconItem.showBadgeStatusRestarting') }}
-                    <span class="text-[red]">
-                      {{ badgeMsg }}
-                    </span>
-                  </NEllipsis>
-                  <NFlex v-else :line-clamp="2" class="text-xs" align="center">
-                    {{ t('iconItem.showBadgeStatusExited') }}
-                    <span
-                      v-if="dockerErrorMsg" class="text-[red]" :title="dockerErrorMsg"
-                      @click.stop="handleDockerErrorMsgClick"
-                    >
-                      <STip>
-                        <div class="max-w-[300px]">
-                          {{ badgeMsg }}: {{ dockerErrorMsg }}
-                          <a
-                            target="_blank" class="text-lime-600"
-                            :href="domainLinks.faqLinkWithLang('docker_card_abnormal')"
-                          >
-                            [{{ t('common.viewSolution') }}]
-                          </a>
-                        </div>
-                      </STip>
-                    </span>
-                  </NFlex>
+    <NTooltip trigger="hover" :disabled="!showRemark" placement="top">
+      <template #trigger>
+        <ItemCard
+          :card-type-style="cardStyle" :background-color="backgroundColor"
+          :icon-text-icon-hide-title="iconTextIconHideTitle" :icon-text-color="iconTextColor"
+          :icon-text="itemCardInfo?.title"
+        >
+          <template #small>
+            <NSpin :show="operationLoading">
+              <div class="app-icon-small-icon overflow-hidden w-[70px] h-[70px] mx-auto rounded-2xl relative">
+                <ItemIcon :item-icon="itemCardInfo?.icon" :color="textColor" />
+                <div
+                  v-if="isShowBadgeStatus(containerState.runStatus as DockerContainerInfoState)"
+                  class="dot dot-small flex items-center justify-center border"
+                  :style="{ backgroundColor: badgeStatusColor }" :title="badgeMsg"
+                >
+                  <!-- <SvgIconOnline icon="tabler:activity-heartbeat" /> -->
                 </div>
               </div>
-            </div>
-          </div>
-        </NSpin>
+            </NSpin>
+          </template>
+
+          <template #info>
+            <NSpin :show="operationLoading" style="width: 100%;">
+              <div class="flex">
+                <!-- 图标 -->
+                <div class="app-icon-info-icon w-[70px] h-[70px]">
+                  <div class="w-[70px] h-full flex items-center justify-center">
+                    <ItemIcon
+                      :item-icon="itemCardInfo?.icon" :size="50" class="overflow-hidden rounded-xl"
+                      :color="textColor"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  v-if="isShowBadgeStatus(containerState.runStatus as DockerContainerInfoState)"
+                  class="dot dot-info flex items-center justify-center border"
+                  :style="{ backgroundColor: badgeStatusColor }" :title="badgeMsg"
+                >
+                  <!-- <SvgIconOnline icon="tabler:activity-heartbeat" /> -->
+                </div>
+
+                <!-- 文字 -->
+                <!-- 如果为纯白色，将自动根据背景的明暗计算字体的黑白色 -->
+                <div
+                  class="text-white flex items-center"
+                  :style="{ color: (!iconTextColor || iconTextColor === '#ffffff') ? textColor : iconTextColor, maxWidth: 'calc(100% - 80px)' }"
+                >
+                  <div class="app-icon-info-text-box w-full">
+                    <div class="app-icon-info-text-box-title font-semibold w-full">
+                      <NEllipsis>
+                        {{ itemCardInfo?.title }}
+                      </NEllipsis>
+                    </div>
+                    <div v-if="!iconTextInfoHideDescription" class="app-icon-info-text-box-description">
+                      <NEllipsis v-if="loading" :line-clamp="2" class="text-xs">
+                        loading...
+                      </NEllipsis>
+                      <NEllipsis
+                        v-else-if="containerState.runStatus === DockerContainerInfoState.running" :line-clamp="2"
+                        class="text-xs"
+                      >
+                        CPU:{{ roundNumberToOneDecimalPlaces(containerState.cpuPercent) }}%
+                        RAM:{{ formatMemory(containerState.memory) }}
+                        <br>
+                        <span :title="`累计 ↓${formatNetTotal(containerState.networkRX)} ↑${formatNetTotal(containerState.networkTX)}`">
+                          ↓{{ formatNetSpeed(netSpeedRX) }} ↑{{ formatNetSpeed(netSpeedTX) }}
+                        </span>
+                      </NEllipsis>
+                      <NEllipsis
+                        v-else-if="containerState.runStatus === DockerContainerInfoState.restarting"
+                        :line-clamp="2" class="text-xs"
+                      >
+                        {{ t('iconItem.showBadgeStatusRestarting') }}
+                        <span class="text-[red]">
+                          {{ badgeMsg }}
+                        </span>
+                      </NEllipsis>
+                      <NFlex v-else :line-clamp="2" class="text-xs" align="center">
+                        {{ t('iconItem.showBadgeStatusExited') }}
+                        <span
+                          v-if="dockerErrorMsg" class="text-[red]" :title="dockerErrorMsg"
+                          @click.stop="handleDockerErrorMsgClick"
+                        >
+                          <STip>
+                            <div class="max-w-[300px]">
+                              {{ badgeMsg }}: {{ dockerErrorMsg }}
+                              <a
+                                target="_blank" class="text-lime-600"
+                                :href="domainLinks.faqLinkWithLang('docker_card_abnormal')"
+                              >
+                                [{{ t('common.viewSolution') }}]
+                              </a>
+                            </div>
+                          </STip>
+                        </span>
+                      </NFlex>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </NSpin>
+          </template>
+        </ItemCard>
       </template>
-    </ItemCard>
+      <div class="max-w-[300px] whitespace-pre-wrap break-words">
+        {{ itemCardInfo?.remark }}
+      </div>
+    </NTooltip>
 
     <!-- 右键菜单 -->
     <NDropdown
