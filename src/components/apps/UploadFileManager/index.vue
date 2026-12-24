@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { NAlert, NButton, NButtonGroup, NCard, NEllipsis, NImage, NImageGroup, NSpin, useDialog, useMessage } from 'naive-ui'
-import { onMounted, ref } from 'vue'
+import { NAlert, NButton, NButtonGroup, NCard, NCheckbox, NEllipsis, NImage, NImageGroup, NSpin, useDialog, useMessage } from 'naive-ui'
+import { computed, onMounted, ref } from 'vue'
 import { deletes, getList } from '@/api/system/file'
 import { set as savePanelConfig } from '@/api/panel/userConfig'
 import { RoundCardModal, SvgIcon } from '@/components/common'
@@ -24,12 +24,20 @@ const infoModalState = ref<InfoModalState>({
   fileInfo: null,
 })
 
+// 批量选择状态
+const selectedIds = ref<Set<number>>(new Set())
+const isBatchMode = computed(() => selectedIds.value.size > 0)
+const selectedCount = computed(() => selectedIds.value.size)
+
 async function getFileList() {
   loading.value = true
   const { data } = await getList<Common.ListResponse<File.Info[]>>().finally(() => {
     loading.value = false
   })
   imageList.value = data.list
+  // 刷新后清理已不存在文件的选中状态
+  const validIds = new Set(data.list.map(f => f.id))
+  selectedIds.value = new Set([...selectedIds.value].filter(id => validIds.has(id)))
 }
 
 async function copyImageUrl(text: string) {
@@ -51,14 +59,14 @@ function handleDelete(id: number) {
     positiveText: t('common.confirm'),
     negativeText: t('common.cancel'),
     onPositiveClick: () => {
-      deletesImges(id)
+      deletesImges([id])
     },
   })
 }
 
-async function deletesImges(id: number) {
+async function deletesImges(ids: number[]) {
   try {
-    const { code, msg } = await deletes([id])
+    const { code, msg } = await deletes(ids)
     if (code === 0) {
       getFileList()
       ms.success(t('common.success'))
@@ -84,6 +92,57 @@ function handleSetWallpaper(imgSrc: string) {
   })
 }
 
+// 切换单张图片选中状态
+function toggleSelect(id: number, checked: boolean) {
+  const newSet = new Set(selectedIds.value)
+  if (checked) {
+    newSet.add(id)
+  }
+  else {
+    newSet.delete(id)
+  }
+  selectedIds.value = newSet
+}
+
+// 全选
+function handleSelectAll() {
+  selectedIds.value = new Set(imageList.value.map(f => f.id as number))
+}
+
+// 反选
+function handleInvertSelect() {
+  const newSet = new Set<number>()
+  for (const file of imageList.value) {
+    const id = file.id as number
+    if (!selectedIds.value.has(id)) {
+      newSet.add(id)
+    }
+  }
+  selectedIds.value = newSet
+}
+
+// 取消选择
+function handleClearSelect() {
+  selectedIds.value = new Set()
+}
+
+// 批量删除
+function handleBatchDelete() {
+  if (selectedCount.value === 0)
+    return
+  dialog.warning({
+    title: t('common.warning'),
+    content: t('apps.uploadsFileManager.batchDeleteWarningText', { count: selectedCount.value }),
+    positiveText: t('common.confirm'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: () => {
+      const ids = [...selectedIds.value]
+      selectedIds.value = new Set()
+      deletesImges(ids)
+    },
+  })
+}
+
 onMounted(() => {
   getFileList()
 })
@@ -95,6 +154,27 @@ onMounted(() => {
       <NAlert type="info" :bordered="false">
         {{ $t('apps.uploadsFileManager.alertText') }}
       </NAlert>
+
+      <!-- 批量操作栏 -->
+      <div v-if="isBatchMode" class="flex items-center gap-2 mt-3 mb-2 flex-wrap">
+        <NButton size="small" tertiary @click="handleSelectAll">
+          {{ $t('apps.uploadsFileManager.selectAll') }}
+        </NButton>
+        <NButton size="small" tertiary @click="handleInvertSelect">
+          {{ $t('apps.uploadsFileManager.invertSelect') }}
+        </NButton>
+        <NButton size="small" tertiary @click="handleClearSelect">
+          {{ $t('apps.uploadsFileManager.clearSelect') }}
+        </NButton>
+        <span class="text-sm mx-2">
+          {{ $t('apps.uploadsFileManager.batchDelete') }} ({{ selectedCount }})
+        </span>
+        <NButton size="small" type="error" @click="handleBatchDelete">
+          <template #icon>
+            <SvgIcon icon="material-symbols-delete" />
+          </template>
+        </NButton>
+      </div>
 
       <div v-if="loading" class="w-20 h-[100px] mt-10">
         <NSpin description="loading" />
@@ -109,10 +189,18 @@ onMounted(() => {
             <NCard
               v-for=" item, index in imageList" :key="index"
               size="small" style="border-radius: 5px;" :bordered="true" hoverable
+              :class="{ 'selected-card': selectedIds.has(item.id as number) }"
             >
               <template #cover>
-                <div class="img-card transparent-grid dark:brightness-75">
+                <div class="img-card transparent-grid dark:brightness-75 relative">
                   <NImage lazy style="object-fit: contain;height: 100%;" :src="item.src" />
+                  <!-- 左上角勾选框 -->
+                  <div class="absolute top-1 left-1 z-10 bg-white/80 rounded px-0.5" @pointerdown.stop @click.stop>
+                    <NCheckbox
+                      :checked="selectedIds.has(item.id as number)"
+                      @update:checked="(v: boolean) => toggleSelect(item.id as number, v)"
+                    />
+                  </div>
                 </div>
               </template>
               <template #footer>
@@ -198,6 +286,15 @@ onMounted(() => {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 18px;
+}
 
+/* 确保勾选框区域不拦截 NImage 的点击事件 */
+.img-card > div[class*="absolute"] {
+  pointer-events: auto;
+}
+
+.selected-card {
+  outline: 2px solid var(--n-color-primary, #646cff);
+  outline-offset: -2px;
 }
 </style>
