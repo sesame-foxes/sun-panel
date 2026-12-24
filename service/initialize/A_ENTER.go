@@ -119,9 +119,9 @@ func InitApp() error {
 	global.SystemSetting = systemSettingCache.InItSystemSettingCache()
 	global.SystemMonitor = global.NewCache[interface{}](5*time.Hour, -1, "systemMonitorCache")
 
-	// 登录会话自动清理：离线超过 N 天的设备记录自动删除（默认30天，配置为0则禁用）
-	sessionExpireDays := global.Config.GetValueIntOrDefault("base", "session_expire_days", 30)
-	sessionCleaner.Start(sessionExpireDays)
+	// 登录会话自动清理：离线超过 N 天的设备记录自动删除
+	// 默认30天，支持在线设置（系统设置表），清理任务每次执行时读取最新值
+	sessionCleaner.Start()
 
 	// PRO 授权验证已禁用：ProIsExpired() 永远返回 false，无需连接外部授权服务器
 	// biz.ProAuth = *biz.NewProAuth()

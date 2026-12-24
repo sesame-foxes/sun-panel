@@ -14,9 +14,6 @@ import (
 
 type SessionApi struct{}
 
-// 默认清理天数（与配置文件 session_expire_days 保持一致，系统设置未配置时使用）
-const defaultSessionExpireDays = 30
-
 // 会话列表项
 type sessionItem struct {
 	Id        uint   `json:"id"`
@@ -121,7 +118,7 @@ func (a *SessionApi) DeleteOthers(c *gin.Context) {
 
 // 获取会话自动清理天数配置
 func (a *SessionApi) GetCleanConfig(c *gin.Context) {
-	days := sessionCleaner.GetExpireDays(defaultSessionExpireDays)
+	days := sessionCleaner.GetExpireDays()
 	apiReturn.SuccessData(c, gin.H{
 		"expireDays": days,
 	})
