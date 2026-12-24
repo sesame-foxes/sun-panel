@@ -66,15 +66,16 @@ func LoginInterceptor(c *gin.Context) {
 
 // 更新会话最后活跃时间和IP（设备可能换了网络环境，IP会变化）
 func updateSessionActive(cToken string, ip string) {
+	global.Logger.Errorln("[DEBUG] updateSessionActive called, cToken=", cToken[:10], "... ip=", ip)
 	mSession := models.UserSession{}
 	session, err := mSession.GetByCtsToken(cToken)
 	if err != nil {
 		// 会话记录不存在（如旧数据升级前登录的会话），记录调试日志便于排查
-		global.Logger.Debug("session not found for cToken:", cToken)
+		global.Logger.Errorln("[DEBUG] session not found for cToken:", cToken[:10], " err=", err.Error())
 		return
 	}
-	// 调试：打印 IP 对比（用 Error 确保输出）
-	global.Logger.Errorln("session IP check: db=", session.Ip, " request=", ip)
+	// 调试：打印 IP 对比
+	global.Logger.Errorln("[DEBUG] session IP check: db=", session.Ip, " request=", ip)
 	updates := map[string]interface{}{
 		"last_time": time.Now(),
 	}
@@ -83,7 +84,7 @@ func updateSessionActive(cToken string, ip string) {
 		updates["ip"] = ip
 	}
 	if err := global.Db.Model(&models.UserSession{}).Where("id=?", session.ID).Updates(updates).Error; err != nil {
-		global.Logger.Errorln("update session active error:", err.Error())
+		global.Logger.Errorln("[DEBUG] update session active error:", err.Error())
 	}
 }
 
