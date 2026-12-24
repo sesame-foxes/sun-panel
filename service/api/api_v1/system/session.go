@@ -30,6 +30,12 @@ func (a *SessionApi) GetList(c *gin.Context) {
 	userInfo, _ := base.GetCurrentUserInfo(c)
 	currentCToken := c.GetHeader("token")
 
+	// 同步更新当前会话的 IP 和最后活跃时间，保证列表数据实时准确
+	// （异步更新存在延迟，会导致列表短暂显示旧 IP）
+	if err := (&models.UserSession{}).TouchByCtsToken(currentCToken, c.ClientIP()); err != nil {
+		global.Logger.Errorln("touch current session error:", err.Error())
+	}
+
 	sessions, err := (&models.UserSession{}).GetByUserId(userInfo.ID)
 	if err != nil {
 		apiReturn.ErrorDatabase(c, err.Error())

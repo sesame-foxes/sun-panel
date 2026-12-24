@@ -43,3 +43,19 @@ func (m *UserSession) DeleteExpired(days int) (int64, error) {
 	res := Db.Where("last_time < ?", deadline).Delete(&UserSession{})
 	return res.RowsAffected, res.Error
 }
+
+// 更新指定会话的最后活跃时间和 IP（IP 变化时才更新）
+// 用于登录设备列表接口实时刷新当前设备状态
+func (m *UserSession) TouchByCtsToken(ctsToken string, ip string) error {
+	session := UserSession{}
+	if err := Db.Where("cts_token=?", ctsToken).First(&session).Error; err != nil {
+		return err
+	}
+	updates := map[string]interface{}{
+		"last_time": time.Now(),
+	}
+	if ip != "" && ip != session.Ip {
+		updates["ip"] = ip
+	}
+	return Db.Model(&UserSession{}).Where("id=?", session.ID).Updates(updates).Error
+}
