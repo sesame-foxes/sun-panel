@@ -280,7 +280,13 @@
         "expireDaysTip": "Device records offline longer than this will be cleaned up automatically. Set to 0 to disable",
         "save": "Save",
         "saveSuccess": "Settings saved",
-        "disabled": "Auto cleanup disabled"
+        "disabled": "Auto cleanup disabled",
+        "online": "Online",
+        "offline": "Offline",
+        "minutesAgo": "Active {n} minutes ago",
+        "hoursAgo": "Active {n} hours ago",
+        "daysAgo": "Active {n} days ago",
+        "justNow": "Active just now"
       }
     }
   },

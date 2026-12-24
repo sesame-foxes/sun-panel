@@ -159,6 +159,31 @@ function handleChangeTheme(value: Theme) {
 const sessions = ref<UserSessionItem[]>([])
 const sessionsLoading = ref(false)
 
+// 在线状态判断：最后活跃 < 5 分钟为在线
+function isOnline(lastTime: string): boolean {
+  if (!lastTime) return false
+  const last = new Date(lastTime).getTime()
+  const now = Date.now()
+  const diffMinutes = (now - last) / (1000 * 60)
+  return diffMinutes < 5
+}
+
+// 格式化最后活跃时间
+function formatLastActive(lastTime: string): string {
+  if (!lastTime) return ''
+  const last = new Date(lastTime).getTime()
+  const now = Date.now()
+  const diffMs = now - last
+  const diffMinutes = Math.floor(diffMs / (1000 * 60))
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffMinutes < 1) return t('apps.userInfo.deviceManagement.justNow')
+  if (diffMinutes < 60) return t('apps.userInfo.deviceManagement.minutesAgo', { n: diffMinutes })
+  if (diffHours < 24) return t('apps.userInfo.deviceManagement.hoursAgo', { n: diffHours })
+  return t('apps.userInfo.deviceManagement.daysAgo', { n: diffDays })
+}
+
 function loadSessions() {
   sessionsLoading.value = true
   getSessionList<UserSessionItem[]>().then((res) => {
@@ -338,13 +363,18 @@ onMounted(() => {
             <NFlex justify="space-between" align="center">
               <div class="flex-1 min-w-0">
                 <NFlex align="center" :size="6">
+                  <!-- 在线状态圆点 -->
+                  <span class="inline-block w-[8px] h-[8px] rounded-full" :class="isOnline(item.lastTime) ? 'bg-green-500' : 'bg-gray-400'"></span>
                   <span class="font-bold text-[13px] truncate">{{ item.device || t('apps.userInfo.deviceManagement.device') }}</span>
                   <span v-if="item.isCurrent" class="text-[11px] px-[6px] py-[1px] rounded bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400 whitespace-nowrap">
                     {{ $t('apps.userInfo.deviceManagement.current') }}
                   </span>
+                  <span v-else class="text-[11px] whitespace-nowrap" :class="isOnline(item.lastTime) ? 'text-green-600' : 'text-slate-400'">
+                    {{ isOnline(item.lastTime) ? $t('apps.userInfo.deviceManagement.online') : $t('apps.userInfo.deviceManagement.offline') }}
+                  </span>
                 </NFlex>
                 <div class="text-slate-400 text-[12px] mt-[2px]">
-                  {{ item.ip }} · {{ $t('apps.userInfo.deviceManagement.loginTime') }}: {{ item.loginTime }} · {{ $t('apps.userInfo.deviceManagement.lastActive') }}: {{ item.lastTime }}
+                  {{ item.ip }} · {{ formatLastActive(item.lastTime) }}
                 </div>
               </div>
               <NPopconfirm v-if="!item.isCurrent" :positive-text="$t('apps.userInfo.deviceManagement.confirm')" :negative-text="$t('apps.userInfo.deviceManagement.cancel')" @positive-click="handleKickSession(item)">

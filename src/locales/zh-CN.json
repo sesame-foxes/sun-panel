@@ -280,7 +280,13 @@
         "expireDaysTip": "离线超过该天数的设备记录将被自动清理，设为 0 表示禁用自动清理",
         "save": "保存",
         "saveSuccess": "设置已保存",
-        "disabled": "已禁用自动清理"
+        "disabled": "已禁用自动清理",
+        "online": "在线",
+        "offline": "离线",
+        "minutesAgo": "{n} 分钟前活跃",
+        "hoursAgo": "{n} 小时前活跃",
+        "daysAgo": "{n} 天前活跃",
+        "justNow": "刚刚活跃"
       }
     }
   },
