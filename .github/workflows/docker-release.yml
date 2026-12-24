@@ -52,5 +52,7 @@ jobs:
           platforms: ${{ contains(github.ref_name, '-') && 'linux/amd64' || 'linux/amd64,linux/arm64,linux/arm/v7' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # 禁用构建来源证明，避免在 Versions 页面产生大量无标签的 sha256 条目
+          provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
