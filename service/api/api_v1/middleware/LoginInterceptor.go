@@ -40,6 +40,7 @@ func LoginInterceptor(c *gin.Context) {
 	if userInfo, success := global.UserToken.Get(token); success {
 		c.Set("userInfo", userInfo)
 		// 异步更新会话活跃信息（缓存命中时也要更新）
+		global.Logger.Errorln("[TEST] cache hit, calling updateSessionActive")
 		go updateSessionActive(cToken, c.ClientIP())
 		return
 	}
