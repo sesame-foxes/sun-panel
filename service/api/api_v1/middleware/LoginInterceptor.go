@@ -11,15 +11,22 @@ import (
 )
 
 func LoginInterceptor(c *gin.Context) {
+	fmt.Println("[LOGIN_INTERCEPTOR] called, path=", c.Request.URL.Path)
 
 	// 继续执行后续的操作，再回来
 	// c.Next()
 
 	// 获得token
 	cToken := c.GetHeader("token")
+	cTokenPrefix := cToken
+	if len(cToken) > 20 {
+		cTokenPrefix = cToken[:20]
+	}
+	fmt.Println("[LOGIN_INTERCEPTOR] cToken=", cTokenPrefix)
 
 	// 没有token信息视为未登录
 	if cToken == "" {
+		fmt.Println("[LOGIN_INTERCEPTOR] cToken is empty")
 		apiReturn.ErrorByCode(c, apiReturn.ErrCodeNotLoggedIn)
 		c.Abort() // 终止执行后续的操作，一般配合return使用
 		return
