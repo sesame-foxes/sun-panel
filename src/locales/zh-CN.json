@@ -273,7 +273,14 @@
         "refresh": "刷新",
         "confirm": "确定",
         "cancel": "取消",
-        "autoCleanTip": "长时间未使用的设备记录将被自动清理"
+        "autoCleanTip": "长时间未使用的设备记录将被自动清理",
+        "cleanConfig": "自动清理设置",
+        "cleanConfigTip": "设置离线设备记录的自动清理天数",
+        "expireDays": "清理天数",
+        "expireDaysTip": "离线超过该天数的设备记录将被自动清理，设为 0 表示禁用自动清理",
+        "save": "保存",
+        "saveSuccess": "设置已保存",
+        "disabled": "已禁用自动清理"
       }
     }
   },

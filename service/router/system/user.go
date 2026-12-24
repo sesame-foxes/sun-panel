@@ -20,6 +20,8 @@ func InitUserRouter(router *gin.RouterGroup) {
 	r.POST("/user/session/getList", sessionApi.GetList)
 	r.POST("/user/session/delete", sessionApi.Delete)
 	r.POST("/user/session/deleteOthers", sessionApi.DeleteOthers)
+	r.POST("/user/session/getCleanConfig", sessionApi.GetCleanConfig)
+	r.POST("/user/session/setCleanConfig", sessionApi.SetCleanConfig)
 
 	// 公开模式
 	rPublic := router.Group("", middleware.PublicModeInterceptor)

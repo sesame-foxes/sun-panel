@@ -4,6 +4,8 @@ import (
 	"sun-panel/api/api_v1/common/apiReturn"
 	"sun-panel/api/api_v1/common/base"
 	"sun-panel/global"
+	"sun-panel/initialize/sessionCleaner"
+	"sun-panel/lib/cmn/systemSetting"
 	"sun-panel/models"
 
 	"github.com/gin-gonic/gin"
@@ -11,6 +13,9 @@ import (
 )
 
 type SessionApi struct{}
+
+// 默认清理天数（与配置文件 session_expire_days 保持一致，系统设置未配置时使用）
+const defaultSessionExpireDays = 30
 
 // 会话列表项
 type sessionItem struct {
@@ -73,8 +78,9 @@ func (a *SessionApi) Delete(c *gin.Context) {
 	}
 
 	// 校验会话归属，防止越权删除他人会话
-	session := models.UserSession{}
-	if _, err := session.GetByCtsToken(params.CtsToken); err != nil || session.UserId != userInfo.ID {
+	mSession := models.UserSession{}
+	session, err := mSession.GetByCtsToken(params.CtsToken)
+	if err != nil || session.UserId != userInfo.ID {
 		apiReturn.Error(c, "会话不存在")
 		return
 	}
@@ -108,6 +114,38 @@ func (a *SessionApi) DeleteOthers(c *gin.Context) {
 		}
 		global.Db.Delete(&models.UserSession{}, s.ID)
 		global.CUserToken.Delete(s.CtsToken)
+	}
+
+	apiReturn.Success(c)
+}
+
+// 获取会话自动清理天数配置
+func (a *SessionApi) GetCleanConfig(c *gin.Context) {
+	days := sessionCleaner.GetExpireDays(defaultSessionExpireDays)
+	apiReturn.SuccessData(c, gin.H{
+		"expireDays": days,
+	})
+}
+
+// 设置会话自动清理天数（在线配置，无需重启）
+func (a *SessionApi) SetCleanConfig(c *gin.Context) {
+	type SetCleanConfigStruct struct {
+		ExpireDays int `json:"expireDays" validate:"min=0,max=365"`
+	}
+	params := SetCleanConfigStruct{}
+	if err := c.ShouldBindBodyWith(&params, binding.JSON); err != nil {
+		apiReturn.ErrorParamFomat(c, err.Error())
+		return
+	}
+	if errMsg, err := base.ValidateInputStruct(&params); err != nil {
+		apiReturn.ErrorParamFomat(c, errMsg)
+		return
+	}
+
+	// 保存到系统设置（带缓存，立即生效）
+	if err := global.SystemSetting.Set(systemSetting.SESSION_EXPIRE_DAYS, params.ExpireDays); err != nil {
+		apiReturn.ErrorDatabase(c, err.Error())
+		return
 	}
 
 	apiReturn.Success(c)

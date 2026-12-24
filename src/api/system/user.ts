@@ -55,3 +55,18 @@ export function deleteOtherSessions<T>() {
     url: '/user/session/deleteOthers',
   })
 }
+
+// 获取会话自动清理天数配置
+export function getSessionCleanConfig<T>() {
+  return post<T>({
+    url: '/user/session/getCleanConfig',
+  })
+}
+
+// 设置会话自动清理天数
+export function setSessionCleanConfig<T>(expireDays: number) {
+  return post<T>({
+    url: '/user/session/setCleanConfig',
+    data: { expireDays },
+  })
+}

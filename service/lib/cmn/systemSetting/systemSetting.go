@@ -15,6 +15,7 @@ const (
 	DISCLAIMER            = "disclaimer"            // 免责声明 储存类型：字符串
 	WEB_ABOUT_DESCRIPTION = "web_about_description" // 关于的描述信息
 	PANEL_PUBLIC_USER_ID  = "panel_public_user_id"  // 公开访问模式用户id *uint|null
+	SESSION_EXPIRE_DAYS   = "session_expire_days"   // 登录会话自动清理天数（离线超过该天数的会话自动删除）
 )
 
 type SystemSettingCache struct {

@@ -64,14 +64,15 @@ func LoginInterceptor(c *gin.Context) {
 
 // 更新会话最后活跃时间
 func updateSessionLastTime(cToken string) {
-	session := models.UserSession{}
-	if _, err := session.GetByCtsToken(cToken); err != nil {
+	mSession := models.UserSession{}
+	session, err := mSession.GetByCtsToken(cToken)
+	if err != nil {
 		// 会话记录不存在（如旧数据升级前登录的会话），记录调试日志便于排查
 		global.Logger.Debug("session not found for cToken:", cToken)
-	} else {
-		if err := global.Db.Model(&session).Update("last_time", time.Now()).Error; err != nil {
-			global.Logger.Errorln("update session last_time error:", err.Error())
-		}
+		return
+	}
+	if err := global.Db.Model(&models.UserSession{}).Where("id=?", session.ID).Update("last_time", time.Now()).Error; err != nil {
+		global.Logger.Errorln("update session last_time error:", err.Error())
 	}
 }
 

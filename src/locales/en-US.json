@@ -273,7 +273,14 @@
         "refresh": "Refresh",
         "confirm": "Confirm",
         "cancel": "Cancel",
-        "autoCleanTip": "Device records inactive for a long time will be cleaned up automatically"
+        "autoCleanTip": "Device records inactive for a long time will be cleaned up automatically",
+        "cleanConfig": "Auto Cleanup Settings",
+        "cleanConfigTip": "Set the auto cleanup days for offline device records",
+        "expireDays": "Cleanup Days",
+        "expireDaysTip": "Device records offline longer than this will be cleaned up automatically. Set to 0 to disable",
+        "save": "Save",
+        "saveSuccess": "Settings saved",
+        "disabled": "Auto cleanup disabled"
       }
     }
   },

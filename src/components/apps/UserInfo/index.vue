@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { FormInst, FormRules } from 'naive-ui'
-import { NButton, NCard, NDivider, NFlex, NForm, NFormItem, NInput, NPopconfirm, NSelect, NSpin, useMessage } from 'naive-ui'
+import { NButton, NCard, NDivider, NFlex, NForm, NFormItem, NInput, NInputNumber, NPopconfirm, NSelect, NSpin, useMessage } from 'naive-ui'
 import { onMounted, ref } from 'vue'
 import { useAppStore, useAuthStore } from '@/store'
 import { languageOptions } from '@/utils/defaultData'
 import type { Language, Theme } from '@/store/modules/app/helper'
 import { AccountSwitcherManager, RoundCardModal, STip } from '@/components/common/'
-import { deleteOtherSessions, deleteSession, getSessionList, updateInfo, updatePassword } from '@/api/system/user'
+import { deleteOtherSessions, deleteSession, getSessionCleanConfig, getSessionList, setSessionCleanConfig, updateInfo, updatePassword } from '@/api/system/user'
 import { updateLocalUserInfo } from '@/utils/cmn'
 import { t } from '@/locales'
 
@@ -188,8 +188,40 @@ function handleKickOthers() {
   })
 }
 
+// ===== 自动清理天数设置 =====
+const expireDays = ref<number | null>(null)
+const expireDaysLoading = ref(false)
+const expireDaysSaving = ref(false)
+
+function loadCleanConfig() {
+  expireDaysLoading.value = true
+  getSessionCleanConfig<{ expireDays: number }>().then((res) => {
+    expireDays.value = res.data?.expireDays ?? 30
+  }).catch((error) => {
+    ms.error(`${t('common.serverError')}:${error.msg}`)
+  }).finally(() => {
+    expireDaysLoading.value = false
+  })
+}
+
+function handleSaveCleanConfig() {
+  if (expireDays.value === null || expireDays.value < 0) {
+    ms.error(t('common.inputPlaceholder'))
+    return
+  }
+  expireDaysSaving.value = true
+  setSessionCleanConfig(expireDays.value).then(() => {
+    ms.success(expireDays.value === 0 ? t('apps.userInfo.deviceManagement.disabled') : t('apps.userInfo.deviceManagement.saveSuccess'))
+  }).catch((error) => {
+    ms.error(`${t('common.serverError')}:${error.msg}`)
+  }).finally(() => {
+    expireDaysSaving.value = false
+  })
+}
+
 onMounted(() => {
   loadSessions()
+  loadCleanConfig()
 })
 </script>
 
@@ -345,6 +377,35 @@ onMounted(() => {
         </NFlex>
         <div class="text-slate-400 text-[12px] mt-[6px]">
           {{ $t('apps.userInfo.deviceManagement.autoCleanTip') }}
+        </div>
+      </div>
+
+      <NDivider style="margin: 10px 0;" dashed />
+      <div>
+        <NFlex align="center" class="mb-[6px]">
+          <span class="text-slate-500 font-bold text-[13px]">
+            {{ $t('apps.userInfo.deviceManagement.cleanConfig') }}
+          </span>
+          <STip :content="$t('apps.userInfo.deviceManagement.cleanConfigTip')" />
+        </NFlex>
+        <NSpin :show="expireDaysLoading">
+          <NFlex align="center" :size="8">
+            <span class="text-[13px] whitespace-nowrap">{{ $t('apps.userInfo.deviceManagement.expireDays') }}</span>
+            <NInputNumber
+              v-model:value="expireDays"
+              size="small"
+              :min="0"
+              :max="365"
+              :placeholder="$t('common.inputPlaceholder')"
+              style="width: 120px;"
+            />
+            <span class="text-[12px] text-slate-400">{{ $t('apps.userInfo.deviceManagement.expireDaysTip') }}</span>
+          </NFlex>
+        </NSpin>
+        <div class="mt-[8px]">
+          <NButton size="small" type="primary" :loading="expireDaysSaving" @click="handleSaveCleanConfig">
+            {{ $t('apps.userInfo.deviceManagement.save') }}
+          </NButton>
         </div>
       </div>
     </NCard>
