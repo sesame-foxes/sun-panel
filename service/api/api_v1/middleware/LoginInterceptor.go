@@ -73,8 +73,8 @@ func updateSessionActive(cToken string, ip string) {
 		global.Logger.Debug("session not found for cToken:", cToken)
 		return
 	}
-	// 调试：打印 IP 对比
-	global.Logger.Debug("session IP check: db=", session.Ip, " request=", ip)
+	// 调试：打印 IP 对比（用 Error 确保输出）
+	global.Logger.Errorln("session IP check: db=", session.Ip, " request=", ip)
 	updates := map[string]interface{}{
 		"last_time": time.Now(),
 	}
