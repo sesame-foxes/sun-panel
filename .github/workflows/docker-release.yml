@@ -48,7 +48,8 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          # 测试版（带-）只编译 amd64，正式版编译全平台
+          platforms: ${{ contains(github.ref_name, '-') && 'linux/amd64' || 'linux/amd64,linux/arm64,linux/arm/v7' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
