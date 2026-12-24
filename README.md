@@ -5,6 +5,20 @@ docker镜像支持amd64，armv8， 0.0.4版本有armv7，后续可能不会再�
 ```bash
 docker pull ghcr.io/sesame-foxes/sun-panel:latest
 ```
+```bash
+# /root/sun_panel/docker-compose.yml
+services:
+  sun-panel:
+    image: ghcr.io/sesame-foxes/sun-panel:latest
+    container_name: sun-panel
+    restart: always
+    ports:
+      - "3002:3002"
+    volumes:
+      - ./conf:/app/conf    # 只挂这一个！
+      - /var/run/docker.sock:/var/run/docker.sock
+
+```
 
 [[ 简体中文 ]](https://doc.sun-panel.top/zh_cn/) |
 [[ English ]](https://doc.sun-panel.top/)
