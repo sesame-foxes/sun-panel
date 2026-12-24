@@ -82,6 +82,11 @@ const containerState = ref<Docker.Container.Stats>({
 const defaultBackground = '#2a2a2a6b'
 const describeText = ref('')
 
+// 网络流量：累计值（KB）与实时速率（KB/s）
+const lastNetworkSample = ref<{ rx: number; tx: number; time: number } | null>(null)
+const netSpeedRX = ref(0) // KB/s
+const netSpeedTX = ref(0) // KB/s
+
 const calculateLuminance = (color: string) => {
   const hex = color.replace(/^#/, '')
   const r = parseInt(hex.substring(0, 2), 16)
@@ -416,6 +421,17 @@ function updateStats(info: Panel.ItemInfo, data: Docker.Container.Stats) {
 
   if (containerState.value.runStatus) {
     describeText.value = `CPU:${roundNumberToTwoDecimalPlaces(containerState.value.cpuPercent)}% RAM:${bytesToSize(containerState.value.memory * 1024 * 1024)}`
+
+    // 计算网络实时速率：(本次累计值 - 上次累计值) / 时间间隔
+    const now = Date.now()
+    if (lastNetworkSample.value) {
+      const dt = (now - lastNetworkSample.value.time) / 1000 // 秒
+      if (dt > 0) {
+        netSpeedRX.value = Math.max(0, (data.networkRX - lastNetworkSample.value.rx) / dt)
+        netSpeedTX.value = Math.max(0, (data.networkTX - lastNetworkSample.value.tx) / dt)
+      }
+    }
+    lastNetworkSample.value = { rx: data.networkRX, tx: data.networkTX, time: now }
     // 设置徽章的颜色
     switch (containerState.value.runStatus) {
       case DockerContainerInfoState.running:
@@ -443,6 +459,24 @@ function updateStats(info: Panel.ItemInfo, data: Docker.Container.Stats) {
 
 function roundNumberToTwoDecimalPlaces(num: number): number {
   return Number(num.toFixed(2))
+}
+
+// 网络速率格式化（输入 KB/s）
+function formatNetSpeed(kbps: number): string {
+  if (kbps < 1)
+    return `${kbps.toFixed(1)}KB/s`
+  if (kbps < 1024)
+    return `${kbps.toFixed(1)}KB/s`
+  return `${(kbps / 1024).toFixed(1)}MB/s`
+}
+
+// 累计流量格式化（输入 KB）
+function formatNetTotal(kb: number): string {
+  if (kb < 1024)
+    return `${kb.toFixed(1)}KB`
+  if (kb < 1024 * 1024)
+    return `${(kb / 1024).toFixed(1)}MB`
+  return `${(kb / 1024 / 1024).toFixed(1)}GB`
 }
 
 function roundNumberToOneDecimalPlaces(num: number): number {
@@ -636,6 +670,10 @@ onUnmounted(() => {
                   >
                     CPU:{{ roundNumberToOneDecimalPlaces(containerState.cpuPercent) }}%
                     RAM:{{ formatMemory(containerState.memory) }}
+                    <br>
+                    <span :title="`累计 ↓${formatNetTotal(containerState.networkRX)} ↑${formatNetTotal(containerState.networkTX)}`">
+                      ↓{{ formatNetSpeed(netSpeedRX) }} ↑{{ formatNetSpeed(netSpeedTX) }}
+                    </span>
                   </NEllipsis>
                   <NEllipsis
                     v-else-if="containerState.runStatus === DockerContainerInfoState.restarting"
