@@ -109,12 +109,17 @@ func (l LoginApi) Login(c *gin.Context) {
 	global.Logger.Debug(global.CUserToken.Get(cToken))
 
 	// 记录登录会话（用于登录设备管理）
+	device := cmn.ParseDevice(c.GetHeader("User-Agent"))
 	userSession := models.UserSession{
-		CtsToken: cToken,
-		UserId:   info.ID,
-		Device:   cmn.ParseDevice(c.GetHeader("User-Agent")),
-		Ip:       c.ClientIP(),
-		LastTime: time.Now(),
+		CtsToken:       cToken,
+		UserId:         info.ID,
+		Device:         device.Browser,
+		OsName:         device.OsName,
+		OsVersion:      device.OsVersion,
+		DeviceModel:    device.DeviceModel,
+		BrowserVersion: device.BrowserVersion,
+		Ip:             c.ClientIP(),
+		LastTime:       time.Now(),
 	}
 	if err := global.Db.Create(&userSession).Error; err != nil {
 		global.Logger.Errorln("create user session error:", err.Error())

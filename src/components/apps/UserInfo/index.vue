@@ -15,6 +15,10 @@ interface UserSessionItem {
   id: number
   ctsToken: string
   device: string
+  osName: string
+  osVersion: string
+  deviceModel: string
+  browserVersion: string
   ip: string
   loginTime: string
   lastTime: string
@@ -166,6 +170,31 @@ function isOnline(lastTime: string): boolean {
   const now = Date.now()
   const diffMinutes = (now - last) / (1000 * 60)
   return diffMinutes < 5
+}
+
+// 组装设备主标题：系统名+版本 · 设备型号 · 浏览器名+版本（空字段自动跳过）
+// 例：Android 14 · Pixel 8 Pro · Chrome 120 / Windows 10/11 · Chrome 120
+function formatDeviceTitle(item: UserSessionItem): string {
+  const parts: string[] = []
+  // 系统名 + 版本
+  const os = [item.osName, item.osVersion].filter(Boolean).join(' ').trim()
+  if (os) {
+    parts.push(os)
+  }
+  // 设备型号
+  if (item.deviceModel) {
+    parts.push(item.deviceModel)
+  }
+  // 浏览器名 + 版本
+  const browser = [item.device, item.browserVersion].filter(Boolean).join(' ').trim()
+  if (browser) {
+    parts.push(browser)
+  }
+  // 全部为空时回退
+  if (parts.length === 0) {
+    return t('apps.userInfo.deviceManagement.device')
+  }
+  return parts.join(' · ')
 }
 
 // 格式化最后活跃时间
@@ -365,7 +394,7 @@ onMounted(() => {
                 <NFlex align="center" :size="6">
                   <!-- 在线状态圆点 -->
                   <span class="inline-block w-[8px] h-[8px] rounded-full" :class="isOnline(item.lastTime) ? 'bg-green-500' : 'bg-gray-400'"></span>
-                  <span class="font-bold text-[13px] truncate">{{ item.device || t('apps.userInfo.deviceManagement.device') }}</span>
+                  <span class="font-bold text-[13px] truncate">{{ formatDeviceTitle(item) }}</span>
                   <span v-if="item.isCurrent" class="text-[11px] px-[6px] py-[1px] rounded bg-green-100 dark:bg-green-900/40 text-green-600 dark:text-green-400 whitespace-nowrap">
                     {{ $t('apps.userInfo.deviceManagement.current') }}
                   </span>

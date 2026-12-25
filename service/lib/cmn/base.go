@@ -230,44 +230,172 @@ func AnyToJsonStr(anyData any) string {
 
 // 从 User-Agent 解析设备描述（用于登录设备管理）
 // 返回类似 "Windows Chrome" / "iPhone Safari" / "Mac OS Firefox"
-func ParseDevice(userAgent string) string {
+// DeviceInfo 设备解析结果（解析自 User-Agent）
+type DeviceInfo struct {
+	OsName         string // 操作系统名称（Windows / Android / iPhone 等）
+	OsVersion      string // 操作系统版本（Android 14 / Windows 10 等，可能为空）
+	DeviceModel    string // 设备型号（Pixel 8 Pro 等，电脑通常为空）
+	Browser        string // 浏览器名称（Chrome / Edge 等）
+	BrowserVersion string // 浏览器版本（120 等，可能为空）
+}
+
+// ParseDevice 解析 User-Agent，返回结构化的设备信息
+func ParseDevice(userAgent string) DeviceInfo {
+	info := DeviceInfo{
+		OsName:  "未知系统",
+		Browser: "未知浏览器",
+	}
 	if userAgent == "" {
-		return "未知设备"
+		return info
 	}
 
-	// 操作系统
-	osName := "未知系统"
+	// 操作系统 + 版本 + 型号
 	switch {
 	case strings.Contains(userAgent, "Windows NT"):
-		osName = "Windows"
+		info.OsName = "Windows"
+		// Windows NT 版本映射：10.0 对应 Win10/Win11（UA 无法区分），其余按 NT 版本
+		if v := extractWindowsVersion(userAgent); v != "" {
+			info.OsVersion = v
+		}
 	case strings.Contains(userAgent, "iPhone"):
-		osName = "iPhone"
+		info.OsName = "iPhone"
+		if v := extractAppleVersion(userAgent, "iPhone OS"); v != "" {
+			info.OsVersion = strings.ReplaceAll(v, "_", ".")
+		}
 	case strings.Contains(userAgent, "iPad"):
-		osName = "iPad"
+		info.OsName = "iPad"
+		if v := extractAppleVersion(userAgent, "CPU OS"); v != "" {
+			info.OsVersion = strings.ReplaceAll(v, "_", ".")
+		}
 	case strings.Contains(userAgent, "Android"):
-		osName = "Android"
+		info.OsName = "Android"
+		if v := extractAndroidVersion(userAgent); v != "" {
+			info.OsVersion = v
+		}
+		if m := extractAndroidModel(userAgent); m != "" {
+			info.DeviceModel = m
+		}
 	case strings.Contains(userAgent, "Mac OS X") || strings.Contains(userAgent, "Macintosh"):
-		osName = "Mac OS"
+		info.OsName = "Mac OS"
+		if v := extractAppleVersion(userAgent, "Mac OS X"); v != "" {
+			info.OsVersion = strings.ReplaceAll(v, "_", ".")
+		}
 	case strings.Contains(userAgent, "Linux"):
-		osName = "Linux"
+		info.OsName = "Linux"
 	}
 
-	// 浏览器/客户端
-	browser := "未知浏览器"
+	// 浏览器 + 版本
 	switch {
 	case strings.Contains(userAgent, "Edg/"):
-		browser = "Edge"
+		info.Browser = "Edge"
+		info.BrowserVersion = extractBrowserVersion(userAgent, "Edg/")
 	case strings.Contains(userAgent, "OPR/"):
-		browser = "Opera"
+		info.Browser = "Opera"
+		info.BrowserVersion = extractBrowserVersion(userAgent, "OPR/")
 	case strings.Contains(userAgent, "MicroMessenger"):
-		browser = "微信"
+		info.Browser = "微信"
+		info.BrowserVersion = extractBrowserVersion(userAgent, "MicroMessenger/")
 	case strings.Contains(userAgent, "Firefox/"):
-		browser = "Firefox"
+		info.Browser = "Firefox"
+		info.BrowserVersion = extractBrowserVersion(userAgent, "Firefox/")
 	case strings.Contains(userAgent, "Chrome/"):
-		browser = "Chrome"
+		info.Browser = "Chrome"
+		info.BrowserVersion = extractBrowserVersion(userAgent, "Chrome/")
 	case strings.Contains(userAgent, "Safari/"):
-		browser = "Safari"
+		info.Browser = "Safari"
 	}
 
-	return osName + " " + browser
+	return info
+}
+
+// extractWindowsVersion 从 UA 中提取 Windows NT 版本并映射为友好版本后缀（不含 "Windows" 前缀，前端会拼 osName）
+func extractWindowsVersion(ua string) string {
+	idx := strings.Index(ua, "Windows NT ")
+	if idx < 0 {
+		return ""
+	}
+	ver := strings.TrimSpace(extractTokenAfter(ua[idx:], "Windows NT "))
+	switch ver {
+	case "10.0":
+		return "10/11"
+	case "6.3":
+		return "8.1"
+	case "6.2":
+		return "8"
+	case "6.1":
+		return "7"
+	default:
+		return ver
+	}
+}
+
+// extractAndroidVersion 提取 Android 版本号（如 "Android 14"）
+func extractAndroidVersion(ua string) string {
+	idx := strings.Index(ua, "Android ")
+	if idx < 0 {
+		return ""
+	}
+	return strings.TrimSpace(extractTokenAfter(ua[idx:], "Android "))
+}
+
+// extractAndroidModel 提取 Android 设备型号（位于 "Android x;" 与下一个 ";" 之间，如 "Pixel 8 Pro"）
+func extractAndroidModel(ua string) string {
+	idx := strings.Index(ua, "Android ")
+	if idx < 0 {
+		return ""
+	}
+	rest := ua[idx:]
+	// 跳过版本号，找到第一个 ';'
+	semi := strings.Index(rest, ";")
+	if semi < 0 {
+		return ""
+	}
+	rest = rest[semi+1:]
+	// 型号到下一个 ';' 或 ')' 为止
+	end := strings.IndexAny(rest, ";)")
+	if end < 0 {
+		return ""
+	}
+	return strings.TrimSpace(rest[:end])
+}
+
+// extractAppleVersion 提取 Apple 系统版本（如 iPhone OS 17_1、Mac OS X 10_15_7）
+// marker 形如 "iPhone OS" / "Mac OS X"，版本号紧跟在 marker 后的空格之后
+func extractAppleVersion(ua, marker string) string {
+	idx := strings.Index(ua, marker)
+	if idx < 0 {
+		return ""
+	}
+	rest := ua[idx+len(marker):]
+	// 跳过 marker 后的空格，取到下一个空格/分号/括号为止
+	rest = strings.TrimSpace(rest)
+	end := strings.IndexAny(rest, " );,")
+	if end < 0 {
+		return rest
+	}
+	return rest[:end]
+}
+
+// extractBrowserVersion 提取浏览器版本号（取第一段数字，如 "120.0.0.0" -> "120"）
+func extractBrowserVersion(ua, marker string) string {
+	idx := strings.Index(ua, marker)
+	if idx < 0 {
+		return ""
+	}
+	ver := strings.TrimSpace(extractTokenAfter(ua[idx:], marker))
+	// 只取主版本号
+	if dot := strings.Index(ver, "."); dot > 0 {
+		ver = ver[:dot]
+	}
+	return ver
+}
+
+// extractTokenAfter 返回 marker 之后到下一个分隔符（空格/分号/右括号/逗号）的子串
+func extractTokenAfter(s, marker string) string {
+	rest := s[len(marker):]
+	end := strings.IndexAny(rest, " );,")
+	if end < 0 {
+		return rest
+	}
+	return rest[:end]
 }

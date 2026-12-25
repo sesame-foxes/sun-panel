@@ -16,13 +16,17 @@ type SessionApi struct{}
 
 // 会话列表项
 type sessionItem struct {
-	Id        uint   `json:"id"`
-	CtsToken  string `json:"ctsToken"`
-	Device    string `json:"device"`
-	Ip        string `json:"ip"`
-	LoginTime string `json:"loginTime"`
-	LastTime  string `json:"lastTime"`
-	IsCurrent bool   `json:"isCurrent"`
+	Id             uint   `json:"id"`
+	CtsToken       string `json:"ctsToken"`
+	Device         string `json:"device"`
+	OsName         string `json:"osName"`
+	OsVersion      string `json:"osVersion"`
+	DeviceModel    string `json:"deviceModel"`
+	BrowserVersion string `json:"browserVersion"`
+	Ip             string `json:"ip"`
+	LoginTime      string `json:"loginTime"`
+	LastTime       string `json:"lastTime"`
+	IsCurrent      bool   `json:"isCurrent"`
 }
 
 // 获取当前账号的登录设备（会话）列表
@@ -45,13 +49,17 @@ func (a *SessionApi) GetList(c *gin.Context) {
 	list := make([]sessionItem, 0, len(sessions))
 	for _, s := range sessions {
 		list = append(list, sessionItem{
-			Id:        s.ID,
-			CtsToken:  s.CtsToken,
-			Device:    s.Device,
-			Ip:        s.Ip,
-			LoginTime: s.CreatedAt.Format("2006-01-02 15:04:05"),
-			LastTime:  s.LastTime.Format("2006-01-02 15:04:05"),
-			IsCurrent: s.CtsToken == currentCToken,
+			Id:             s.ID,
+			CtsToken:       s.CtsToken,
+			Device:         s.Device,
+			OsName:         s.OsName,
+			OsVersion:      s.OsVersion,
+			DeviceModel:    s.DeviceModel,
+			BrowserVersion: s.BrowserVersion,
+			Ip:             s.Ip,
+			LoginTime:      s.CreatedAt.Format("2006-01-02 15:04:05"),
+			LastTime:       s.LastTime.Format("2006-01-02 15:04:05"),
+			IsCurrent:      s.CtsToken == currentCToken,
 		})
 	}
 	apiReturn.SuccessData(c, list)

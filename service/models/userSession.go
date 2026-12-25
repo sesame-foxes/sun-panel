@@ -6,11 +6,15 @@ import "time"
 // 每次登录生成一条记录，记录该次登录的 cToken 及设备信息
 type UserSession struct {
 	BaseModel
-	CtsToken string `gorm:"type:varchar(100);uniqueIndex;index" json:"ctsToken"` // 会话token（前端持有的cToken）
-	UserId   uint   `gorm:"index" json:"userId"`                                  // 所属用户
-	Device   string `gorm:"type:varchar(200)" json:"device"`                      // 设备描述（解析自 User-Agent）
-	Ip       string `gorm:"type:varchar(100)" json:"ip"`                          // 登录IP
-	LastTime time.Time `json:"lastTime"`                                          // 最后活跃时间
+	CtsToken        string `gorm:"type:varchar(100);uniqueIndex;index" json:"ctsToken"` // 会话token（前端持有的cToken）
+	UserId          uint   `gorm:"index" json:"userId"`                                 // 所属用户
+	Device          string `gorm:"type:varchar(100)" json:"device"`                     // 浏览器名称（如 Chrome / Edge，解析自 User-Agent）
+	OsName          string `gorm:"type:varchar(50)" json:"osName"`                      // 操作系统名称（如 Android / Windows / iPhone）
+	OsVersion       string `gorm:"type:varchar(50)" json:"osVersion"`                   // 操作系统版本（如 14 / 10/11，可能为空）
+	DeviceModel     string `gorm:"type:varchar(100)" json:"deviceModel"`                // 设备型号（如 Pixel 8 Pro，电脑通常为空）
+	BrowserVersion  string `gorm:"type:varchar(50)" json:"browserVersion"`              // 浏览器版本（如 120，可能为空）
+	Ip              string `gorm:"type:varchar(100)" json:"ip"`                         // 登录IP
+	LastTime time.Time `json:"lastTime"`                                                // 最后活跃时间
 }
 
 // 根据cToken查询会话
